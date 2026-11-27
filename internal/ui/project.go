@@ -73,6 +73,7 @@ func (v *projectView) pendingTarget(item tasksctl.PendingItem) target {
 	return target{
 		ID:     item.Task.ID,
 		Title:  item.Task.Title,
+		Tldr:   item.Task.Tldr,
 		Prefix: item.Task.Project,
 		Park:   v.pendingParks[item.Task.ID],
 		Claim:  v.pendingClaims[item.Task.ID],
@@ -216,7 +217,8 @@ func (v *projectView) applyFilter() {
 			} else if item.Text != nil {
 				text = *item.Text
 			}
-			if needle == "" || strings.Contains(strings.ToLower(item.Task.ID), needle) || strings.Contains(strings.ToLower(item.Task.Title), needle) || strings.Contains(strings.ToLower(text), needle) {
+			task := item.Task
+			if needle == "" || strings.Contains(strings.ToLower(task.ID), needle) || containsAny(needle, task.Title, task.LongTitle, task.Tldr) || strings.Contains(strings.ToLower(text), needle) {
 				v.pending = append(v.pending, item)
 			}
 		}
@@ -237,7 +239,7 @@ func (v *projectView) applyFilter() {
 	v.rows = v.rows[:0]
 	needle := strings.ToLower(v.filter)
 	for _, r := range v.all {
-		if needle == "" || strings.Contains(strings.ToLower(r.ID), needle) || strings.Contains(strings.ToLower(r.Title), needle) || strings.Contains(strings.ToLower(strings.Join(r.Tags, " ")), needle) {
+		if needle == "" || strings.Contains(strings.ToLower(r.ID), needle) || containsAny(needle, r.Title, r.LongTitle, r.Tldr) || strings.Contains(strings.ToLower(strings.Join(r.Tags, " ")), needle) {
 			v.rows = append(v.rows, r)
 		}
 	}
@@ -591,3 +593,15 @@ func (v *projectView) headerLabels() map[string]string {
 // tabFor is the select dispatch: digit key "1".."5" to its tab. The conformance test
 // derives the "tab N" argument from it.
 func tabFor(k string) tab { return tab(k[0] - '1') }
+
+// containsAny reports whether any of texts contains the lowercased needle: the filter
+// matches a task's title, long title (the sentence a concise title was shortened from)
+// and tldr.
+func containsAny(needle string, texts ...string) bool {
+	for _, text := range texts {
+		if strings.Contains(strings.ToLower(text), needle) {
+			return true
+		}
+	}
+	return false
+}

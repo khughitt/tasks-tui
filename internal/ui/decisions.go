@@ -317,6 +317,7 @@ func (v *pendingView) targetFor(item *tasksctl.PendingItem) target {
 	return target{
 		ID:     item.Task.ID,
 		Title:  item.Task.Title,
+		Tldr:   item.Task.Tldr,
 		Prefix: item.Task.Project,
 		Park:   v.parks[item.Task.ID],
 		Claim:  v.claims[item.Task.ID],

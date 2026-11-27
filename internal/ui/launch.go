@@ -54,7 +54,7 @@ func (a *App) launchOn(tgt target, name string) tea.Cmd {
 	}
 	cfg, environ, spawn := a.env.Config.Launch, a.env.Environ, a.env.Spawn
 	return func() tea.Msg {
-		plan, err := launch.Build(cfg, name, co.Dir, tgt.ID, tgt.Title, environ)
+		plan, err := launch.Build(cfg, name, co.Dir, tgt.ID, tgt.Title, tgt.Tldr, environ)
 		if err != nil {
 			return launchMsg{harness: name, id: tgt.ID, err: err}
 		}

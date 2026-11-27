@@ -38,6 +38,8 @@ type Periodic struct {
 type Row struct {
 	ID                  string     `json:"id"`
 	Title               string     `json:"title"`
+	LongTitle           string     `json:"long_title,omitempty"`
+	Tldr                string     `json:"tldr,omitempty"`
 	Status              string     `json:"status"`
 	Priority            int        `json:"priority"`
 	Size                *string    `json:"size"`
@@ -60,6 +62,8 @@ func (r Row) LiveClaim() *ClaimInfo { return liveClaim(r.Claim) }
 type ParkedRow struct {
 	ID                  string      `json:"id"`
 	Title               string      `json:"title"`
+	LongTitle           string      `json:"long_title,omitempty"`
+	Tldr                string      `json:"tldr,omitempty"`
 	Status              *string     `json:"status"`
 	Priority            *int        `json:"priority"`
 	Size                *string     `json:"size"`
@@ -122,6 +126,8 @@ type Note struct {
 type Task struct {
 	ID         string   `json:"id"`
 	Title      string   `json:"title"`
+	LongTitle  string   `json:"long_title,omitempty"`
+	Tldr       string   `json:"tldr,omitempty"`
 	Status     string   `json:"status"`
 	Priority   int      `json:"priority"`
 	Size       *string  `json:"size"`
@@ -314,10 +320,12 @@ type WriteResult struct {
 }
 
 type PendingTaskRef struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Status  string `json:"status"`
-	Project string `json:"project"`
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	LongTitle string `json:"long_title,omitempty"`
+	Tldr      string `json:"tldr,omitempty"`
+	Status    string `json:"status"`
+	Project   string `json:"project"`
 }
 
 type PendingCoverage struct {

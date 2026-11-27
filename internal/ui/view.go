@@ -37,10 +37,10 @@ func (e *Env) SetProjects(projects []tasksctl.Project) {
 }
 
 type target struct {
-	ID, Title, Prefix string
-	Park              *tasksctl.ParkInfo
-	Claim             *tasksctl.ClaimInfo
-	Unresolved        bool
+	ID, Title, Tldr, Prefix string
+	Park                    *tasksctl.ParkInfo
+	Claim                   *tasksctl.ClaimInfo
+	Unresolved              bool
 }
 
 func (e *Env) checkout(t target) tasksctl.Checkout {

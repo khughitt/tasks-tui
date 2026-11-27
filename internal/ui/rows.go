@@ -12,6 +12,7 @@ import (
 
 type rowView struct {
 	ID, Prefix, Title, Status, Size, Complexity, Process, Updated string
+	LongTitle, Tldr                                               string
 	Open                                                          int
 	Priority                                                      *int
 	Tags                                                          []string
@@ -29,17 +30,17 @@ func deref(p *string) string {
 }
 func fromRow(r tasksctl.Row) rowView {
 	p := r.Priority
-	return rowView{ID: r.ID, Prefix: r.Prefix(), Title: r.Title, Status: r.Status, Priority: &p, Size: deref(r.Size), Complexity: deref(r.Complexity), Process: deref(r.Process), Updated: r.Updated, Tags: r.Tags, Open: r.OpenDescendantCount, Claim: r.Claim, Park: r.Park, Periodic: r.Periodic}
+	return rowView{ID: r.ID, Prefix: r.Prefix(), Title: r.Title, LongTitle: r.LongTitle, Tldr: r.Tldr, Status: r.Status, Priority: &p, Size: deref(r.Size), Complexity: deref(r.Complexity), Process: deref(r.Process), Updated: r.Updated, Tags: r.Tags, Open: r.OpenDescendantCount, Claim: r.Claim, Park: r.Park, Periodic: r.Periodic}
 }
 func fromParked(r tasksctl.ParkedRow) rowView {
-	v := rowView{ID: r.ID, Prefix: r.Prefix(), Title: r.Title, Status: deref(r.Status), Priority: r.Priority, Size: deref(r.Size), Complexity: deref(r.Complexity), Process: deref(r.Process), Updated: deref(r.Updated), Tags: r.Tags, Claim: r.Claim, Park: r.Park, Unresolved: r.Unresolved()}
+	v := rowView{ID: r.ID, Prefix: r.Prefix(), Title: r.Title, LongTitle: r.LongTitle, Tldr: r.Tldr, Status: deref(r.Status), Priority: r.Priority, Size: deref(r.Size), Complexity: deref(r.Complexity), Process: deref(r.Process), Updated: deref(r.Updated), Tags: r.Tags, Claim: r.Claim, Park: r.Park, Unresolved: r.Unresolved()}
 	if r.OpenDescendantCount != nil {
 		v.Open = *r.OpenDescendantCount
 	}
 	return v
 }
 func (r rowView) target() target {
-	return target{ID: r.ID, Title: r.Title, Prefix: r.Prefix, Park: r.Park, Claim: r.Claim, Unresolved: r.Unresolved}
+	return target{ID: r.ID, Title: r.Title, Tldr: r.Tldr, Prefix: r.Prefix, Park: r.Park, Claim: r.Claim, Unresolved: r.Unresolved}
 }
 func ago(iso string, now time.Time) string {
 	t, err := time.Parse(time.RFC3339, iso)
