@@ -56,11 +56,12 @@ type Plan struct {
 	NoPrompt bool // the harness command has no {prompt}; the status line says so
 }
 
-// Build substitutes {dir} in the terminal, {id}/{title} in the prompt, and {prompt}
+// Build substitutes {dir} in the terminal, {id}/{title} in the prompt (followed by a
+// `TL;DR:` paragraph when the task has a tldr), and {prompt}
 // in the harness command. The environment is environ minus the TUI's session identity
 // plus the harness env; agent variables are kept on purpose, since the harness is an
 // agent (launch handoff, docs/tasks-contract.md).
-func Build(cfg Config, harness, dir, id, title string, environ []string) (Plan, error) {
+func Build(cfg Config, harness, dir, id, title, tldr string, environ []string) (Plan, error) {
 	h, ok := cfg.Harness[harness]
 	if !ok {
 		return Plan{}, fmt.Errorf("launch: no harness %q; configured: %s", harness, strings.Join(cfg.Names(), ", "))
@@ -72,6 +73,9 @@ func Build(cfg Config, harness, dir, id, title string, environ []string) (Plan, 
 		return Plan{}, fmt.Errorf("launch: harness %q has an empty command", harness)
 	}
 	prompt := strings.NewReplacer("{id}", id, "{title}", title).Replace(cfg.Prompt)
+	if tldr != "" {
+		prompt += "\n\nTL;DR: " + tldr
+	}
 	argv := make([]string, 0, len(cfg.Terminal)+len(h.Command))
 	for _, arg := range cfg.Terminal {
 		argv = append(argv, strings.ReplaceAll(arg, "{dir}", dir))

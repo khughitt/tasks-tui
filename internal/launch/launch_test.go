@@ -14,7 +14,7 @@ var environ = []string{"HOME=/h", "TASKS_SESSION=tasks-tui:1", "TASKS_SESSION_PI
 
 func TestBuildDefaults(t *testing.T) {
 	cfg := Default()
-	p, err := Build(cfg, "claude", "/wt", "tui-1", "Do the thing", environ)
+	p, err := Build(cfg, "claude", "/wt", "tui-1", "Do the thing", "", environ)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,11 +35,11 @@ func TestBuildDefaults(t *testing.T) {
 			t.Fatalf("agent env dropped: %v", p.Env)
 		}
 	}
-	p, _ = Build(cfg, "opencode", "/wt", "tui-1", "T", environ)
+	p, _ = Build(cfg, "opencode", "/wt", "tui-1", "T", "", environ)
 	if !slices.Equal(p.Argv[4:], []string{"opencode", "--prompt", "Run `tasks start tui-1` and continue that task: T"}) {
 		t.Fatalf("opencode argv %q", p.Argv)
 	}
-	p, _ = Build(cfg, "crush", "/wt", "tui-1", "T", environ)
+	p, _ = Build(cfg, "crush", "/wt", "tui-1", "T", "", environ)
 	if !p.NoPrompt || !slices.Equal(p.Argv[4:], []string{"crush"}) {
 		t.Fatalf("crush plan %+v", p)
 	}
@@ -48,15 +48,15 @@ func TestBuildDefaults(t *testing.T) {
 func TestBuildEnvAndErrors(t *testing.T) {
 	cfg := Default()
 	cfg.Harness["crush"] = Harness{Command: []string{"crush"}, Env: map[string]string{"TASKS_MAX_COMPLEXITY": "mid"}}
-	p, err := Build(cfg, "crush", "/wt", "tui-1", "T", environ)
+	p, err := Build(cfg, "crush", "/wt", "tui-1", "T", "", environ)
 	if err != nil || !slices.Contains(p.Env, "TASKS_MAX_COMPLEXITY=mid") {
 		t.Fatalf("env %v err=%v", p.Env, err)
 	}
-	if _, err := Build(cfg, "nope", "/wt", "tui-1", "T", environ); err == nil {
+	if _, err := Build(cfg, "nope", "/wt", "tui-1", "T", "", environ); err == nil {
 		t.Fatal("unknown harness must error")
 	}
 	cfg.Terminal = nil
-	if _, err := Build(cfg, "claude", "/wt", "tui-1", "T", environ); err == nil {
+	if _, err := Build(cfg, "claude", "/wt", "tui-1", "T", "", environ); err == nil {
 		t.Fatal("empty terminal must error")
 	}
 	if got := Default().Names(); !slices.Equal(got, []string{"claude", "codex", "crush", "opencode"}) {
@@ -67,7 +67,7 @@ func TestBuildEnvAndErrors(t *testing.T) {
 func TestBuildHarnessEnvOverridesInheritedValue(t *testing.T) {
 	cfg := Default()
 	cfg.Harness["crush"] = Harness{Command: []string{"crush"}, Env: map[string]string{"TASKS_MAX_COMPLEXITY": "mid"}}
-	p, err := Build(cfg, "crush", "/wt", "tui-1", "T", append(environ, "TASKS_MAX_COMPLEXITY=low"))
+	p, err := Build(cfg, "crush", "/wt", "tui-1", "T", "", append(environ, "TASKS_MAX_COMPLEXITY=low"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,5 +114,23 @@ func TestSpawnErrorsOnEmptyPlan(t *testing.T) {
 	err := Spawn(Plan{})
 	if err == nil || !strings.Contains(err.Error(), "argv") {
 		t.Fatalf("error %v", err)
+	}
+}
+
+func TestLaunchPromptIncludesTldr(t *testing.T) {
+	p, err := Build(Default(), "claude", "/wt", "tui-1", "Do the thing", "Scaled headings", environ)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Run `tasks start tui-1` and continue that task: Do the thing\n\nTL;DR: Scaled headings"
+	if p.Prompt != want || p.Argv[len(p.Argv)-1] != want {
+		t.Fatalf("prompt %q", p.Prompt)
+	}
+}
+
+func TestLaunchPromptUnchangedWithoutTldr(t *testing.T) {
+	p, _ := Build(Default(), "claude", "/wt", "tui-1", "Do the thing", "", environ)
+	if p.Prompt != "Run `tasks start tui-1` and continue that task: Do the thing" {
+		t.Fatalf("prompt %q", p.Prompt)
 	}
 }
