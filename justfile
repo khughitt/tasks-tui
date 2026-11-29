@@ -1,6 +1,6 @@
 # Front door for tests. Focused: `just test-one <runner args>`. Fast: `just test-fast`.
 # Full suite: `just test`. Gates: checks at pre-commit, check + suite at pre-push.
-# Hooks time mandatory hygiene once; broad children record their own policy decisions.
+# Hooks time mandatory hygiene once; child recipes record their own policy decisions.
 # Leaf recipes run through tools/tt (source: ops bin/tt); compositions are untimed.
 
 set quiet
@@ -74,7 +74,7 @@ check-hygiene:
 ci-check-hygiene:
     {{tt}} ci-check-hygiene -- sh -c '{{ci_hygiene_cmd}}'
 
-# Broad Go formatting and static analysis checks (policy-controlled).
+# Go formatting and static analysis checks (runs at every stage).
 check-code:
     {{tt}} check-code -- sh -c '{{check_code_cmd}}'
 
@@ -85,7 +85,7 @@ check:
 
 gate: check test
 
-# Hook timers cover mandatory hygiene only; broad children record their own decisions.
+# Hook timers cover mandatory hygiene only; child recipes record their own decisions.
 # Split-hook durations are incomparable with the earlier whole-hook series.
 hook-pre-commit:
     {{tt}} hook-pre-commit -- sh -c '{{check_hygiene_cmd}}'
