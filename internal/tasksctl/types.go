@@ -112,6 +112,7 @@ type Project struct {
 	Prefix       string  `json:"prefix"`
 	Color        *string `json:"color,omitempty"`
 	Color256     *int    `json:"color_256,omitempty"`
+	IDColor      *string `json:"id_color,omitempty"`
 	Root         string  `json:"root"`
 	Reachable    bool    `json:"reachable"`
 	Counts       *Counts `json:"counts"`

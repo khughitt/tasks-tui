@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -179,6 +180,39 @@ func TestTreeKeepsTitlesVisibleAtNarrowWidths(t *testing.T) {
 	d, _, _ := treeViewFor(t, f)
 	d.Feed(tea.WindowSizeMsg{Width: 39, Height: 20})
 	d.Expect("Root", "Fork", "Solo")
+}
+
+func TestTreeRowsUseCLIStyleRoles(t *testing.T) {
+	f := projectFake()
+	shelved := treeBranch(treeZ, "Shelved child")
+	shelved["status"] = "shelved"
+	f.on("", "tree --project tui", treeJSON(treeBranch(treeRoot, "Goal", shelved)))
+	_, v, _ := treeViewFor(t, f)
+	styles := coloredStyles()
+	var p tasksctl.Project
+	if err := json.Unmarshal([]byte(`{"prefix":"tui","root":"/r/tui","reachable":true,"counts":null,"total":null,"last_activity":null,"color":"#2f63e1","id_color":"#6b95ee"}`), &p); err != nil {
+		t.Fatal(err)
+	}
+	styles.projects["tui"] = p
+	rt := styles.layoutRows(v.rows, 100, time.Now())
+	rt.addTreeGuides()
+	goalID := rt.cells[0][1].spans[1].style.Render(treeRoot)
+	if !strings.Contains(goalID, "38;2;107;149;238") || !sgr(goalID, "1") {
+		t.Errorf("goal ID needs its supplied shade and bold weight: %q", goalID)
+	}
+	child := rt.cells[1]
+	if title := child[9].spans[0].style.Render("Shelved child"); !strings.Contains(title, "38;2;") || sgr(title, "2") || sgr(title, "3") {
+		t.Errorf("shelved title needs project color with ordinary emphasis: %q", title)
+	}
+	if status := child[6].spans[0].style.Render("shelved"); !sgr(status, "2") || sgr(status, "3") {
+		t.Errorf("shelved status needs dim emphasis: %q", status)
+	}
+	if tags := child[9].tail[0].style.Render("[t]"); !sgr(tags, "2") {
+		t.Errorf("tags need dim emphasis: %q", tags)
+	}
+	if guide := child[1].spans[0].style.Render("└─ "); !strings.Contains(guide, "38;2;") {
+		t.Errorf("tree guide needs a readable color: %q", guide)
+	}
 }
 
 func TestTreeReloadRecoversSelection(t *testing.T) {

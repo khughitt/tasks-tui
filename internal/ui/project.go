@@ -656,7 +656,7 @@ func (v *projectView) renderAt(width, height int, now time.Time) string {
 	for line := v.offset; line < total && line < v.offset+avail; line++ {
 		row := line
 		if line == heading {
-			header := strings.Repeat(" ", taskTable.offset(rt.widths, "id")) + s.Muted.Render("Ungrouped tasks")
+			header := strings.Repeat(" ", taskTable.offset(rt.widths, "id")) + s.Bold.Render("Ungrouped tasks:")
 			lines = append(lines, clipped.Render(header))
 			continue
 		}

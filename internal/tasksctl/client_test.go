@@ -18,12 +18,17 @@ func TestProjectColorContract(t *testing.T) {
 		name, fields string
 		color        any
 		index        any
+		idColor      any
 		invalid      bool
 	}{
 		{name: "missing"},
 		{name: "null", fields: `,"color":null,"color_256":null`},
 		{name: "mixed hex", fields: `,"color":"#123AbC","color_256":42`, color: "#123AbC", index: float64(42)},
 		{name: "rgb only", fields: `,"color":"#abcdef"`, color: "#abcdef"},
+		{name: "ID shade", fields: `,"color":"#abcdef","id_color":"#c3d9ef"`, color: "#abcdef", idColor: "#c3d9ef"},
+		{name: "null ID shade", fields: `,"id_color":null`},
+		{name: "invalid ID shade", fields: `,"color":"#abcdef","id_color":"#00zz23"`, invalid: true},
+		{name: "orphan ID shade", fields: `,"id_color":"#c3d9ef"`, invalid: true},
 		{name: "low index", fields: `,"color":"#abcdef","color_256":16`, color: "#abcdef", index: float64(16)},
 		{name: "high index", fields: `,"color":"#abcdef","color_256":255`, color: "#abcdef", index: float64(255)},
 		{name: "unrelated field", fields: `,"unknown":"fine"`},
@@ -60,7 +65,7 @@ func TestProjectColorContract(t *testing.T) {
 			if err := json.Unmarshal(encoded, &fields); err != nil {
 				t.Fatal(err)
 			}
-			if fields["color"] != tc.color || fields["color_256"] != tc.index {
+			if fields["color"] != tc.color || fields["color_256"] != tc.index || fields["id_color"] != tc.idColor {
 				t.Fatalf("color metadata lost: %s", encoded)
 			}
 		})

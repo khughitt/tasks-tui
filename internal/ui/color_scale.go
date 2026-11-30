@@ -93,3 +93,26 @@ func (s *Styles) ageStyle(iso string, now time.Time, background color.Color) lip
 	floor := min(4.5, contrastRatio(s.foreground, background))
 	return s.Base.Foreground(readableColor(c, background, floor))
 }
+
+func (s *Styles) treeTitleStyle(row rowView, now time.Time, selected bool) lipgloss.Style {
+	shade := s.projectColor(row.Prefix)
+	if shade == nil {
+		return s.Base
+	}
+	if position, ok := recencyPosition(row.Updated, now); ok && s.foreground != nil {
+		shade = blendRGB(shade, s.foreground, position*0.8)
+	}
+	if bg := s.rowBackground(row.Prefix, selected); bg != nil {
+		shade = readableColor(shade, bg, 4.5)
+	}
+	return s.Base.Foreground(shade)
+}
+
+func (s *Styles) treeGuideStyle(prefix string, selected bool) lipgloss.Style {
+	bg := s.rowBackground(prefix, selected)
+	if bg == nil || s.projectColor(prefix) == nil {
+		return s.Muted
+	}
+	shade := s.treeIDStyle(prefix).GetForeground()
+	return s.Base.Bold(false).Foreground(readableColor(blendRGB(shade, bg, 0.45), bg, 3))
+}

@@ -13,6 +13,7 @@ import (
 
 type rowView struct {
 	guide, elbow                                                  string
+	tree, goal                                                    bool
 	ID, Prefix, Title, Status, Size, Complexity, Process, Updated string
 	LongTitle, Tldr                                               string
 	Open                                                          int
@@ -102,11 +103,21 @@ func (s *Styles) taskCells(r rowView, now time.Time, selected bool) []cell {
 	if r.Status == "doing" {
 		statusStyle = statusStyle.Foreground(accent.GetForeground())
 	}
+	idStyle, titleStyle, tagStyle := accent, statusStyle, s.Tag
+	if r.tree {
+		idStyle = s.treeIDStyle(r.Prefix)
+		if r.goal {
+			idStyle = idStyle.Bold(true)
+		}
+		titleStyle = s.treeTitleStyle(r, now, selected)
+		statusStyle = s.treeStatusStyle(r.Status)
+		tagStyle = s.Muted
+	}
 	age := ago(r.Updated, now)
 	marks := []span{{" ", s.Base}, {" ", s.Base}, {" ", s.Base}, {" ", s.Base}}
 	var tail []span
 	if len(r.Tags) > 0 {
-		tail = append(tail, span{"[" + strings.Join(r.Tags, ", ") + "]", s.Tag})
+		tail = append(tail, span{"[" + strings.Join(r.Tags, ", ") + "]", tagStyle})
 	}
 	if c := r.Claim; c != nil {
 		style := s.Claim.Foreground(accent.GetForeground())
@@ -135,7 +146,7 @@ func (s *Styles) taskCells(r rowView, now time.Time, selected bool) []cell {
 	}
 	return []cell{
 		text(s.Base, "  "),
-		text(accent, r.ID),
+		text(idStyle, r.ID),
 		text(prioStyle, prio),
 		text(s.Base, r.Size),
 		text(s.Base, r.Complexity),
@@ -143,7 +154,7 @@ func (s *Styles) taskCells(r rowView, now time.Time, selected bool) []cell {
 		text(statusStyle, status),
 		text(s.ageStyle(r.Updated, now, s.rowBackground(r.Prefix, selected)), age),
 		{spans: marks},
-		{spans: []span{{r.Title, statusStyle}}, tail: tail},
+		{spans: []span{{r.Title, titleStyle}}, tail: tail},
 	}
 }
 
@@ -194,7 +205,7 @@ func (rt *rowTable) addTreeGuides() {
 			guide = ansi.TruncateLeft(guide, segments*segmentWidth, "")
 		}
 		id := &rt.cells[i][1]
-		id.spans = append([]span{{guide + row.elbow, rt.s.Muted}}, id.spans...)
+		id.spans = append([]span{{guide + row.elbow, rt.s.treeGuideStyle(row.Prefix, false)}}, id.spans...)
 	}
 	rt.widths = taskTable.widthsWithLabels(rt.cells, rt.width, rt.labels)
 }
@@ -209,7 +220,10 @@ func (rt rowTable) line(i int, selected bool) string {
 		prefix := rt.rows[i].Prefix
 		selectedCells := rt.s.taskCells(rt.rows[i], rt.now, true)
 		selectedCells[0] = text(rt.s.Gutter(prefix), "▌ ")
-		selectedCells[1] = cells[1]
+		if guides := cells[1].spans; len(guides) > 1 {
+			guide := span{guides[0].text, rt.s.treeGuideStyle(prefix, true)}
+			selectedCells[1].spans = append([]span{guide}, selectedCells[1].spans...)
+		}
 		cells = selectedCells
 		base = rt.s.Surface(prefix)
 	}

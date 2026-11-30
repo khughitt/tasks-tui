@@ -76,6 +76,13 @@ func (s *Styles) Accent(prefix string) lipgloss.Style {
 	return s.Base
 }
 
+func (s *Styles) treeIDStyle(prefix string) lipgloss.Style {
+	if shade := s.projects[prefix].IDColor; s.profile >= colorprofile.ANSI256 && shade != nil {
+		return s.Base.Foreground(lipgloss.Color(*shade))
+	}
+	return s.Accent(prefix)
+}
+
 func blendRGB(a, b color.Color, fraction float64) color.Color {
 	ar, ag, ab, _ := a.RGBA()
 	br, bg, bb, _ := b.RGBA()
@@ -121,6 +128,24 @@ func (s *Styles) StatusStyle(status string) lipgloss.Style {
 		return st
 	}
 	return s.Base
+}
+
+func (s *Styles) treeStatusStyle(status string) lipgloss.Style {
+	style := s.StatusStyle(status).UnsetItalic().UnsetStrikethrough()
+	if s.profile < colorprofile.ANSI {
+		return style
+	}
+	switch status {
+	case "doing":
+		return s.Warning
+	case "idea", "shelved":
+		return style.Foreground(lipgloss.Blue)
+	case "done":
+		return style.Foreground(lipgloss.Green)
+	case "dropped", "moved":
+		return s.Muted.Foreground(lipgloss.Red)
+	}
+	return style
 }
 
 func (s *Styles) inputStyles() textinput.Styles {

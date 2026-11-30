@@ -236,7 +236,13 @@ Startup seeds the project map for direct-entry views; an accepted Projects reloa
 refreshes it. Uncolored projects remain neutral. Remove any old `[identity]`
 config table when upgrading; familiar pins, scheme files and remote hashing are gone.
 
-Ordinary labels, metadata, status/help text, form inputs and notices inherit the
+Tree uses the task-ID shade supplied by the CLI and bold IDs for goals.
+Titles use the project hue and blend toward the terminal foreground for recent
+updates. The title and guide colors are adjusted for contrast when the terminal
+reports a background. Tags are dim and status emphasis stays in the status
+column. The terminal controls font size.
+
+Elsewhere, ordinary labels, metadata, status/help text, form inputs and notices inherit the
 terminal foreground. Inactive tabs, zero/absent values, stale claims and closed/
 shelved work use terminal dim, with bold explicitly disabled. Doing status/title
 is bold project accent; ideas are italic normal foreground. P0/errors/blocked use

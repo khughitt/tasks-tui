@@ -48,6 +48,8 @@ func (t *projectTree) replace(forest []tasksctl.TreeNode, prime tasksctl.PrimeRe
 	var convert func(tasksctl.TreeNode, *treeNode) *treeNode
 	convert = func(src tasksctl.TreeNode, parent *treeNode) *treeNode {
 		row := fromRow(src.Row)
+		row.tree = true
+		row.goal = src.Row.ChildCount > 0 || row.Open > 0 || len(src.Children) > 0
 		m := markers[row.ID]
 		row.Park, row.Claim = m.Park, m.Claim
 		node := &treeNode{row: row, parent: parent}
