@@ -81,7 +81,7 @@ func formatDependentsBadge(deps tasksctl.OpenDependents) string {
 	return strings.Join(parts, " · ")
 }
 
-func renderDecisionsSection(b *strings.Builder, s *Styles, decisions []tasksctl.LogicalDecision) {
+func renderDecisionsSection(b *strings.Builder, s *Styles, decisions []tasksctl.LogicalDecision, interactive bool) {
 	b.WriteString(s.Header.Render("decisions") + "\n")
 	hasOpen := false
 	for _, d := range decisions {
@@ -111,7 +111,7 @@ func renderDecisionsSection(b *strings.Builder, s *Styles, decisions []tasksctl.
 				d.Resolution.Data.Outcome, d.Resolution.By, d.Resolution.At, d.Resolution.Data.Text)
 		}
 	}
-	if hasOpen {
+	if hasOpen && interactive {
 		b.WriteString("  " + s.Base.Render("enter: answer or withdraw an open decision") + "\n")
 	}
 	b.WriteByte('\n')

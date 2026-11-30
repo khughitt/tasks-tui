@@ -48,6 +48,8 @@ func resolveStart(ctx context.Context, env *ui.Env, arg string, all bool, cwd st
 	for _, row := range parked.Tasks {
 		if row.ID == arg {
 			tgt.Title, tgt.Park, tgt.Claim, found = row.Title, row.Park, row.Claim, true
+			tgt.Unresolved = row.Unresolved()
+			break
 		}
 	}
 	if !found {

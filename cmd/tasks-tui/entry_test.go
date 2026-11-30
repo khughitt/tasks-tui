@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,6 +45,58 @@ func TestResolveStartByIdPrefersParkedFeed(t *testing.T) {
 		if strings.HasPrefix(c, "@/r/tui show") {
 			t.Fatal("a parked task must not be looked up with show at the root first")
 		}
+	}
+}
+
+func TestResolveStartByIDKeepsUnresolvedParkReadOnly(t *testing.T) {
+	const parked = `{"tasks":[{"id":"tui-abc123","title":"Parked task","park":{"at":"t","worktree":"/wt/x","waiting_on":"user","next_step":"Resume here","session":"s","owner":"o","host":"h"}}],"warnings":[]}`
+	const show = `{
+		"task":{"id":"tui-abc123","title":"Parked task","status":"todo","priority":2,"parallel":false,"created":"t","updated":"t","body":"Branch details"},
+		"actions":[{"action":"pick_up","actor":"agent","available":true,"reasons":[],"signals":[]}],
+		"decisions":[{
+			"id":"6f76bdab-e417-4ae7-81ce-09fc70d6487a","type":"decision","at":"t","by":"user",
+			"subject":{},"data":{"kind":"question","origin":"scope","text":"Check scope","source":"direct"},
+			"state":"open","resolution":null,"seen_scope":null,"scope_changed_since_open":null,
+			"open_dependents":{"tasks":[],"complete":true,"unavailable_projects":[],"observed_at":"t"}
+		}],
+		"warnings":[]
+	}`
+	const lookup = "list --project tui --parked"
+	const detail = "@/wt/x show tui-abc123"
+	for _, tc := range []struct {
+		name string
+		show bool
+	}{
+		{"worktree resolves", true},
+		{"worktree cannot resolve", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &replyRunner{replies: map[string]string{lookup: parked}}
+			if tc.show {
+				r.replies[detail] = show
+			}
+			e := env(r)
+			stack, err := resolveStart(context.Background(), e, "tui-abc123", false, "/x")
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := uitest.New(t, ui.New(e, ui.Options{Stack: stack}), 120, 30)
+			for _, key := range []string{"space", "p", "d", "x", "e", "c", "c", "enter"} {
+				d.Key(key)
+			}
+			if want := []string{lookup, detail}; !slices.Equal(r.calls, want) {
+				t.Fatalf("unresolved task should only need reads, got %v", r.calls)
+			}
+			d.Expect("Parked task", "unresolved")
+			if tc.show {
+				d.Expect("Branch details", "Check scope")
+				d.ExpectNot("pick_up")
+				d.ExpectNot("enter: answer or withdraw")
+				d.ExpectNot("select decision")
+			}
+			d.Key("W")
+			d.Expect("no task highlighted")
+		})
 	}
 }
 

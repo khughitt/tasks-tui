@@ -99,6 +99,9 @@ project tint only when TrueColor and a reported background are available.
 A parked row the CLI could not resolve from here (for example, its task file exists
 only on another branch) reads `unresolved` in the status column. It cannot be opened
 (`enter` does nothing), and changing or launching it reports `no task highlighted`.
+Opening the same ID with `tasks-tui <id>` shows `unresolved` in Task view. Details
+from its parked checkout are read-only, and action keys give the same refusal as
+the Doing row. Reopen by ID to check whether the parked row now resolves.
 
 **Task** shows `show` in a scrolling viewport: the id and title; status, priority,
 size, complexity, process, owner, created, started, updated, completed, tags and
