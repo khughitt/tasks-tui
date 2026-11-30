@@ -1,8 +1,9 @@
 # The shared key vocabulary and the inventory of every application shortcut in the
 # keyboard-driven projects. Owned by ops; vendored byte-identical as tools/keys.toml
 # into tasks-tui, mind6, wali, and prism, each of which has a test that compares its
-# live bindings with its rows here. Rules: docs/specs/2026-09-15-key-vocabulary-design.md,
-# "The table file"; validator: tests/test_keys.py.
+# live bindings with its rows here. Rules: ops docs/key-vocabulary.md,
+# "Table model"; validator: tests/test_keys.py.
+# Vendored from https://github.com/khughitt/ops (keys.toml); never edit the copy, see tools/README.md.
 #
 # Sequence spelling: single characters as themselves; chord keys separated by one space
 # ("s p", "g g"); named keys Escape Enter space Backspace Tab F1 F5 Up Down Left Right
@@ -397,6 +398,11 @@ alias = true
 
 [[project.tasks-tui.binding]]
 scope = "tasks"
+seq = "0"
+action = "tree"
+
+[[project.tasks-tui.binding]]
+scope = "tasks"
 seq = "1"
 action = "select"
 arg = "tab 1"
@@ -465,6 +471,41 @@ scope = "tasks"
 seq = "S t"
 action = "sort"
 arg = "title desc"
+[[project.tasks-tui.binding]]
+scope = "tree"
+seq = "z"
+action = "fold"
+
+[[project.tasks-tui.binding]]
+scope = "tree"
+seq = "h"
+action = "prev"
+
+[[project.tasks-tui.binding]]
+scope = "tree"
+seq = "Left"
+action = "prev"
+
+[[project.tasks-tui.binding]]
+scope = "tree"
+seq = "l"
+action = "next"
+
+[[project.tasks-tui.binding]]
+scope = "tree"
+seq = "Right"
+action = "next"
+
+[[project.tasks-tui.binding]]
+scope = "tree-detail"
+seq = "h"
+action = "prev"
+
+[[project.tasks-tui.binding]]
+scope = "tree-detail"
+seq = "Left"
+action = "prev"
+
 [[project.mind6.binding]]
 scope = "global"
 seq = "?"
@@ -550,6 +591,21 @@ action = "goto"
 arg = "garden walk"
 
 [[project.mind6.binding]]
+scope = "scratch"
+seq = "alt+h"
+action = "prev-day"
+
+[[project.mind6.binding]]
+scope = "scratch"
+seq = "alt+l"
+action = "next-day"
+
+[[project.mind6.binding]]
+scope = "scratch"
+seq = "?"
+action = "help"
+
+[[project.mind6.binding]]
 scope = "thought.read"
 seq = "e"
 action = "edit"
@@ -568,6 +624,11 @@ action = "toggle-similar"
 scope = "thought.read"
 seq = "t d"
 action = "toggle-details"
+
+[[project.mind6.binding]]
+scope = "thought.read"
+seq = "D"
+action = "due-date"
 
 [[project.mind6.binding]]
 scope = "thought.edit"
@@ -789,6 +850,59 @@ action = "dismiss"
 arg = "close working set"
 
 [[project.mind6.binding]]
+scope = "home"
+seq = "s f"
+action = "sort"
+arg = "frecent asc"
+
+[[project.mind6.binding]]
+scope = "home"
+seq = "S f"
+action = "sort"
+arg = "frecent desc"
+
+[[project.mind6.binding]]
+scope = "home"
+seq = "s c"
+action = "sort"
+arg = "captured asc"
+
+[[project.mind6.binding]]
+scope = "home"
+seq = "S c"
+action = "sort"
+arg = "captured desc"
+
+[[project.mind6.binding]]
+scope = "home"
+seq = "s a"
+action = "sort"
+arg = "activity asc"
+
+[[project.mind6.binding]]
+scope = "home"
+seq = "S a"
+action = "sort"
+arg = "activity desc"
+
+[[project.mind6.binding]]
+scope = "home"
+seq = "s t"
+action = "sort"
+arg = "title asc"
+
+[[project.mind6.binding]]
+scope = "home"
+seq = "S t"
+action = "sort"
+arg = "title desc"
+
+[[project.mind6.binding]]
+scope = "home"
+seq = "z"
+action = "silence-due"
+
+[[project.mind6.binding]]
 scope = "tui.global"
 seq = "?"
 action = "help"
@@ -875,6 +989,54 @@ action = "edit"
 scope = "tui.home"
 seq = "F5"
 action = "reload"
+
+[[project.mind6.binding]]
+scope = "tui.home"
+seq = "s f"
+action = "sort"
+arg = "frecent asc"
+
+[[project.mind6.binding]]
+scope = "tui.home"
+seq = "S f"
+action = "sort"
+arg = "frecent desc"
+
+[[project.mind6.binding]]
+scope = "tui.home"
+seq = "s c"
+action = "sort"
+arg = "captured asc"
+
+[[project.mind6.binding]]
+scope = "tui.home"
+seq = "S c"
+action = "sort"
+arg = "captured desc"
+
+[[project.mind6.binding]]
+scope = "tui.home"
+seq = "s a"
+action = "sort"
+arg = "activity asc"
+
+[[project.mind6.binding]]
+scope = "tui.home"
+seq = "S a"
+action = "sort"
+arg = "activity desc"
+
+[[project.mind6.binding]]
+scope = "tui.home"
+seq = "s t"
+action = "sort"
+arg = "title asc"
+
+[[project.mind6.binding]]
+scope = "tui.home"
+seq = "S t"
+action = "sort"
+arg = "title desc"
 
 [[project.mind6.binding]]
 scope = "tui.search"
@@ -1020,6 +1182,16 @@ scope = "tui.scratch"
 seq = "Tab"
 action = "focus-note"
 arg = "to the note"
+
+[[project.mind6.binding]]
+scope = "tui.scratch-day"
+seq = "alt+h"
+action = "prev-day"
+
+[[project.mind6.binding]]
+scope = "tui.scratch-day"
+seq = "alt+l"
+action = "next-day"
 
 [[project.mind6.binding]]
 scope = "tui.scratch-note"
@@ -1238,3 +1410,71 @@ scope = "panel"
 seq = "9"
 action = "select"
 arg = "profile 9"
+
+# Body selections opt these five local digits out of shared view selection.
+# Consumers must guard when = "text-selected" before intercepting the key.
+
+[[project.mind6.binding]]
+scope = "thought.read"
+seq = "1"
+action = "highlight-general"
+when = "text-selected"
+
+[[project.mind6.binding]]
+scope = "thought.read"
+seq = "2"
+action = "highlight-context"
+when = "text-selected"
+
+[[project.mind6.binding]]
+scope = "thought.read"
+seq = "3"
+action = "highlight-important"
+when = "text-selected"
+
+[[project.mind6.binding]]
+scope = "thought.read"
+seq = "4"
+action = "highlight-definitions"
+when = "text-selected"
+
+[[project.mind6.binding]]
+scope = "thought.read"
+seq = "5"
+action = "highlight-commentary"
+when = "text-selected"
+
+[[project.mind6.binding]]
+scope = "thought.read"
+seq = "0"
+action = "highlight-clear"
+
+[[project.mind6.binding]]
+scope = "thought.edit"
+seq = "ctrl+alt+1"
+action = "highlight-general"
+
+[[project.mind6.binding]]
+scope = "thought.edit"
+seq = "ctrl+alt+2"
+action = "highlight-context"
+
+[[project.mind6.binding]]
+scope = "thought.edit"
+seq = "ctrl+alt+3"
+action = "highlight-important"
+
+[[project.mind6.binding]]
+scope = "thought.edit"
+seq = "ctrl+alt+4"
+action = "highlight-definitions"
+
+[[project.mind6.binding]]
+scope = "thought.edit"
+seq = "ctrl+alt+5"
+action = "highlight-commentary"
+
+[[project.mind6.binding]]
+scope = "thought.edit"
+seq = "ctrl+alt+0"
+action = "highlight-clear"

@@ -57,7 +57,7 @@ func resolveStart(ctx context.Context, env *ui.Env, arg string, all bool, cwd st
 		}
 		tgt.Title, tgt.Park, tgt.Claim = res.Task.Title, res.Park, res.Claim
 	}
-	return []ui.View{projects, ui.NewProjectView(env, prefix), ui.NewTaskView(env, tgt)}, nil
+	return []ui.View{projects, ui.NewProjectViewForTask(env, tgt), ui.NewTaskView(env, tgt)}, nil
 }
 
 func prefixOfCwd(roots map[string]string, cwd string) string {

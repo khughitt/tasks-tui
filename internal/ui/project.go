@@ -22,11 +22,14 @@ const (
 	tabIdeas
 	tabDone
 	tabPending
+	tabTree
 )
 
-var tabNames = [...]string{"Ready", "Doing", "Open", "Ideas", "Done", "Pending"}
+var tabNames = [...]string{"Ready", "Doing", "Open", "Ideas", "Done", "Pending", "Tree"}
 
 type projectData struct {
+	forest        []tasksctl.TreeNode
+	prime         tasksctl.PrimeResult
 	tab           tab
 	rows          []rowView
 	pending       *tasksctl.PendingResult
@@ -37,6 +40,7 @@ type projectData struct {
 }
 
 type projectView struct {
+	tree          projectTree
 	env           *Env
 	prefix        string
 	loader        *Loader
@@ -62,7 +66,7 @@ type projectView struct {
 }
 
 func newProjectView(env *Env, prefix string) *projectView {
-	return &projectView{env: env, prefix: prefix, loader: NewLoader()}
+	return &projectView{env: env, prefix: prefix, tab: tabTree, loader: NewLoader()}
 }
 func (v *projectView) title() string      { return v.prefix }
 func (v *projectView) project() string    { return v.prefix }
@@ -117,6 +121,13 @@ func (v *projectView) reload() tea.Cmd {
 			}
 			c := v.env.Client
 			switch tab {
+			case tabTree:
+				res, err := c.Tree(ctx, prefix)
+				if err != nil {
+					return nil, err
+				}
+				d.forest, d.prime = res.Nodes, prime
+				d.warnings = append(d.warnings, prefixed("tree --project "+prefix, res.Warnings)...)
 			case tabReady:
 				res, err := c.Ready(ctx, prefix)
 				if err := add("ready --project "+prefix, res, err); err != nil {
@@ -206,6 +217,16 @@ func (v *projectView) reload() tea.Cmd {
 }
 
 func (v *projectView) applyFilter() {
+	if v.tab == tabTree {
+		if v.hasData && v.loadedTab == tabTree {
+			id := v.treeSelection()
+			if v.filter == "" {
+				v.tree.reveal(id)
+			}
+			v.rebuildTree([]string{id})
+		}
+		return
+	}
 	if v.tab == tabPending {
 		oldPos := v.sel
 		v.pending = v.pending[:0]
@@ -239,7 +260,7 @@ func (v *projectView) applyFilter() {
 	v.rows = v.rows[:0]
 	needle := strings.ToLower(v.filter)
 	for _, r := range v.all {
-		if needle == "" || strings.Contains(strings.ToLower(r.ID), needle) || containsAny(needle, r.Title, r.LongTitle, r.Tldr) || strings.Contains(strings.ToLower(strings.Join(r.Tags, " ")), needle) {
+		if r.matches(needle) {
 			v.rows = append(v.rows, r)
 		}
 	}
@@ -354,8 +375,12 @@ func (v *projectView) setTab(t tab) tea.Cmd {
 		v.all, v.rows = nil, nil
 		v.pendingAll, v.pending, v.pendingCov = nil, nil, nil
 		v.pendingParks, v.pendingClaims = nil, nil
+		v.hasData = false
+		v.sel, v.offset = 0, 0
+	} else if t != tabTree {
+		v.sel, v.offset = 0, 0
 	}
-	v.tab, v.sel, v.offset = t, 0, 0
+	v.tab = t
 	return v.reload()
 }
 
@@ -397,7 +422,11 @@ func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 			}
 			v.loadedTab, v.hasData = d.tab, true
 			v.warns = d.warnings
-			v.applyFilter()
+			if d.tab == tabTree {
+				v.acceptTree(d)
+			} else {
+				v.applyFilter()
+			}
 		}
 		return v, next
 	case tea.KeyPressMsg:
@@ -427,6 +456,12 @@ func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 			v.sel = 0
 		case key.Matches(msg, keys.Bottom):
 			v.sel = max(0, v.rowCount()-1)
+		case v.tab == tabTree && key.Matches(msg, keys.TreeNext, keys.Enter):
+			return v, v.openTreeTask()
+		case v.tab == tabTree && key.Matches(msg, keys.TreePrev):
+			return v, nil
+		case v.tab == tabTree && key.Matches(msg, keys.TreeFold):
+			v.foldTree()
 		case key.Matches(msg, keys.Tab, keys.Next):
 			return v, v.setTab((v.tab + 1) % tab(len(tabNames)))
 		case key.Matches(msg, keys.ShiftTab, keys.Prev):
@@ -449,7 +484,7 @@ func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 			if t := v.current(); t != nil {
 				return v, func() tea.Msg { return pushMsg{v: newTaskView(v.env, *t)} }
 			}
-		case key.Matches(msg, keys.Sort):
+		case v.tab != tabTree && key.Matches(msg, keys.Sort):
 			if b, ok := findSort(tasksSort, msg.String()); ok {
 				v.sortKey, v.descending = b.column, b.desc
 				if v.sortKey == "priority" {
@@ -457,6 +492,8 @@ func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 				}
 				v.applyFilter()
 			}
+		case key.Matches(msg, keys.Tree):
+			return v, v.setTab(tabTree)
 		case key.Matches(msg, keys.Digits):
 			return v, v.setTab(tabFor(msg.String()))
 		}
@@ -465,6 +502,7 @@ func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 }
 
 var emptyText = map[tab]string{
+	tabTree:    "no tasks in the tree",
 	tabReady:   "nothing ready — a adds a task",
 	tabDoing:   "nothing doing",
 	tabOpen:    "no open tasks",
@@ -489,20 +527,22 @@ func (v *projectView) renderAt(width, height int, now time.Time) string {
 	s, root, prefix := v.env.Styles, v.env.Roots[v.prefix], v.prefix
 	c := v.counts
 	head := s.Accent(prefix).Render("▌ ") + s.Accent(prefix).Bold(true).Render(v.prefix) + "  " + s.Base.Render(name(root)+"  "+root) + "   " + strings.Join([]string{v.chip(c.Doing, "doing", s.Accent(prefix)), v.chip(c.Todo, "todo", s.Base), v.chip(c.Idea, "idea", s.Base), v.chip(c.Blocked, "blocked", s.Error.UnsetBold())}, "  ")
-	tabs := make([]string, len(tabNames))
-	for i, n := range tabNames {
-		label := n
-		if i < 5 {
-			label = fmt.Sprintf("%d %s", i+1, n)
+	tabs := make([]string, 0, len(tabNames))
+	for _, t := range []tab{tabTree, tabReady, tabDoing, tabOpen, tabIdeas, tabDone, tabPending} {
+		label := tabNames[t]
+		if t == tabTree {
+			label = "0 " + label
+		} else if t <= tabDone {
+			label = fmt.Sprintf("%d %s", t+1, label)
 		}
-		if tab(i) != v.tab {
-			tabs[i] = s.Muted.Render(" " + label + " ")
+		if t != v.tab {
+			tabs = append(tabs, s.Muted.Render(" "+label+" "))
 			continue
 		}
-		if v.hasCount[i] {
-			label += " " + fmt.Sprint(v.shown[i])
+		if v.hasCount[t] {
+			label += " " + fmt.Sprint(v.shown[t])
 		}
-		tabs[i] = s.ActiveLabel(prefix, " "+label+" ")
+		tabs = append(tabs, s.ActiveLabel(prefix, " "+label+" "))
 	}
 	clipped := lipgloss.NewStyle().MaxWidth(width)
 	if v.tab == tabPending {
@@ -545,14 +585,34 @@ func (v *projectView) renderAt(width, height int, now time.Time) string {
 		avail--
 	}
 	avail = max(1, avail)
-	if v.sel < v.offset {
-		v.offset = v.sel
+	heading := -1
+	if v.tab == tabTree && v.hasData {
+		heading = v.tree.heading
 	}
-	if v.sel >= v.offset+avail {
-		v.offset = v.sel - avail + 1
+	cursor, total := v.sel, len(v.rows)
+	if heading >= 0 {
+		total++
+		if cursor >= heading {
+			cursor++
+		}
 	}
-	for i := v.offset; i < len(v.rows) && i < v.offset+avail; i++ {
-		lines = append(lines, rt.line(i, i == v.sel))
+	if cursor < v.offset {
+		v.offset = cursor
+	}
+	if cursor >= v.offset+avail {
+		v.offset = cursor - avail + 1
+	}
+	for line := v.offset; line < total && line < v.offset+avail; line++ {
+		row := line
+		if line == heading {
+			header := strings.Repeat(" ", rt.titleOffset()) + s.Muted.Render("Ungrouped tasks")
+			lines = append(lines, clipped.Render(header))
+			continue
+		}
+		if heading >= 0 && line > heading {
+			row--
+		}
+		lines = append(lines, rt.line(row, row == v.sel))
 	}
 	if (!v.hasData || v.loadedTab != v.tab) && v.loading() {
 		lines = append(lines, "  "+s.Muted.Render("loading "+tabNames[v.tab]+" …"))
@@ -565,13 +625,17 @@ func (v *projectView) renderAt(width, height int, now time.Time) string {
 		}
 	}
 	if filtering {
-		lines = append(lines, s.Base.Render(fmt.Sprintf("/%s · %d of %d", v.filter, len(v.rows), len(v.all))))
+		matches, total := len(v.rows), len(v.all)
+		if v.tab == tabTree && v.hasData {
+			matches, total = v.tree.matches, len(v.tree.nodes)
+		}
+		lines = append(lines, s.Base.Render(fmt.Sprintf("/%s · %d of %d", v.filter, matches, total)))
 	}
 	return lipgloss.NewStyle().MaxHeight(height).Render(strings.Join(lines, "\n"))
 }
 
 func (v *projectView) headerLabels() map[string]string {
-	if v.sortKey == "" {
+	if v.tab == tabTree || v.sortKey == "" {
 		return nil
 	}
 	key := map[string]string{"prio": "prio", "size": "size", "cx": "cx", "proc": "proc", "age": "age"}[v.sortKey]

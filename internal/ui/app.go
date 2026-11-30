@@ -260,6 +260,9 @@ func (a *App) key(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, keys.Drop):
 		return a.openDrop()
 	default:
+		if task, ok := a.top().(*taskView); ok && task.fromTree && key.Matches(msg, keys.TreeDetailBack) {
+			return a.pop()
+		}
 		return a.toTop(msg)
 	}
 	return nil
@@ -387,11 +390,13 @@ func (a *App) chordHint() string {
 		return hint
 	}
 	var table []sortBinding
-	switch a.top().(type) {
+	switch v := a.top().(type) {
 	case *projectsView:
 		table = projectsSort
 	case *projectView:
-		table = tasksSort
+		if v.tab != tabTree {
+			table = tasksSort
+		}
 	}
 	if table == nil || (a.chord.prefix != "s" && a.chord.prefix != "S") {
 		return hint

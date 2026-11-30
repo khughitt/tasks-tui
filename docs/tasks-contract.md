@@ -49,8 +49,9 @@ the app's process.
    for checkouts and to match the current directory.
 4. Seed the roots and project-color map from that response, before resolving
    direct Project/Task entry. No familiar files or project git remotes are read.
-5. Resolve opening views: a prefix or deepest registered root opens that project;
-   `--all` opens Projects; a task id uses the selection below.
+5. A prefix or deepest registered root opens the project's Tree. `--all` opens
+   Projects. `--pending` opens the requested pending queue. A task ID opens
+   full-screen detail over Tree, which selects that ID on return if it is present.
 6. Bubble Tea reports the terminal profile. TrueColor uses project RGB, ANSI256
    the supplied index, other profiles neutral. Only ANSI256/TrueColor requests
    foreground/background; startup explicitly sets the one-second color-query
@@ -153,7 +154,10 @@ not null, whether or not the app displays them:
 
 Tree nodes carry list-row fields at the top level and may include a recursive
 `children` array. Missing or empty children denotes a leaf. The tree command
-omits `park` and `claim`; the Project view reads those markers from Prime.
+omits `park` and `claim`. Each Tree reload reads Prime for the header and joins
+those markers by task ID, using the first populated value for each field across
+`parked`, `doing`, then `ready`. IDs found only in Prime contribute no tree rows.
+Stale claims can mark a row, and checkout selection still requires a live claim.
 
 A project row's `counts`, `total` and `last_activity`, and a tag's `meaning`, must be
 present but may be null. Every other field may be omitted or null, including empty

@@ -8,6 +8,7 @@ import (
 
 	"github.com/khughitt/tasks-tui/internal/tasksctl"
 	"github.com/khughitt/tasks-tui/internal/ui"
+	"github.com/khughitt/tasks-tui/internal/uitest"
 )
 
 type replyRunner struct {
@@ -75,5 +76,45 @@ func TestResolveStartPrefixCwdAndAll(t *testing.T) {
 	}
 	if s, _ := resolveStart(context.Background(), env(r), "", false, "/x"); len(s) != 1 {
 		t.Fatalf("outside every root: %d views", len(s))
+	}
+}
+
+func TestResolveStartByIDReturnsToTree(t *testing.T) {
+	const root, child, entered = "tui-100001", "tui-100002", "tui-100003"
+	show := func(id string) string {
+		return `{"task":{"id":"` + id + `","title":"Title","status":"todo","priority":2,"parallel":false,"created":"t","updated":"t","body":"Details for ` + id + `"},"warnings":[]}`
+	}
+	node := func(id, children string) string {
+		return `{"id":"` + id + `","title":"Title","status":"todo","priority":2,"updated":"t","child_count":0,"open_descendant_count":0` + children + `}`
+	}
+	for _, tc := range []struct{ name, nodes, selected string }{
+		{"nested", node(root, `,"children":[`+node(child, `,"children":[`+node(entered, "")+`]`)+`]`), entered},
+		{"absent", node(root, ""), root},
+		{"empty", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &replyRunner{replies: map[string]string{
+				"list --project tui --parked": `{"tasks":[],"warnings":[]}`,
+				"@/r/tui show " + entered:     show(entered),
+				"@/r/tui show " + root:        show(root),
+				"prime --project tui":         `{"prefix":"tui","counts":{"idea":0,"todo":0,"doing":0,"blocked":0,"shelved":0,"done":0,"dropped":0},"ready":[],"doing":[],"parked":[],"warnings":[]}`,
+				"tree --project tui":          `{"nodes":[` + tc.nodes + `],"warnings":[]}`,
+			}}
+			e := env(r)
+			stack, err := resolveStart(context.Background(), e, entered, false, "/x")
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := uitest.New(t, ui.New(e, ui.Options{Stack: stack}), 120, 30)
+			d.Expect("Details for " + entered)
+			d.Key("esc")
+			d.Expect("0 Tree")
+			if tc.selected == "" {
+				d.Expect("no tasks in the tree")
+				return
+			}
+			d.Key("enter")
+			d.Expect("Details for " + tc.selected)
+		})
 	}
 }

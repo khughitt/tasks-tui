@@ -36,7 +36,7 @@ func TestProjectsViewLoadsPaneAndStripAndOpens(t *testing.T) {
 	f.on("", "projects", projectsJSON())
 	f.on("", "list --all-projects --parked", parkedJSON(parkedRow("ops-ccc333", "p", "todo", "/r/ops")))
 	f.on("", "prime --project tui", primeJSON("tui"))
-	f.on("", "ready --project tui", rowsJSON(row("tui-aaa111", "todo", 2)))
+	f.on("", "tree --project tui", strings.Replace(rowsJSON(row("tui-aaa111", "todo", 2)), `"tasks"`, `"nodes"`, 1))
 	env := testEnv(f)
 	pv := newProjectsView(env)
 	app := New(env, Options{Stack: []view{pv}})
@@ -59,8 +59,8 @@ func TestProjectsViewLoadsPaneAndStripAndOpens(t *testing.T) {
 	d.Key("j")
 	d.Expect("tui-aaa111")
 	d.Key("enter")
-	d.Expect("1 Ready")
-	if !f.called("ready --project tui") {
+	d.Expect("0 Tree 1")
+	if !f.called("tree --project tui") {
 		t.Fatal("enter must open Project view")
 	}
 	d.Key("esc")
@@ -336,7 +336,7 @@ func TestProjectsHeaderMarksTheSortedColumn(t *testing.T) {
 func TestProjectHeaderBoldsTheSortedColumn(t *testing.T) {
 	env := testEnv(projectFake())
 	env.Styles = coloredStyles()
-	pv := newProjectView(env, "tui")
+	pv := newReadyProjectView(env, "tui")
 	drive(t, New(env, Options{Stack: []view{pv}}))
 	pv.update(tea.KeyPressMsg{Text: "s t"})
 	if header := strings.Split(pv.render(160, 10), "\n")[2]; !strings.Contains(header, env.Styles.Bold.Render("title↑")) {

@@ -152,7 +152,7 @@ func TestClosingTaskFormReloadsTheUnderlyingView(t *testing.T) {
 	d := drive(t, app)
 	d.Key("a")
 	d.Key("esc")
-	if got := countCalls(f, "ready --project tui"); got != 2 {
+	if got := countCalls(f, "tree --project tui"); got != 2 {
 		t.Fatalf("ready reloads after close: got %d, want 2", got)
 	}
 }

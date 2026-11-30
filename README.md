@@ -38,7 +38,7 @@ after `go install`, alias it or link it yourself.
     tui tui-1a2b3c      # one task
     tui --config path   # a config file other than the default
 
-A project opens on five tabs: Ready, Doing, Open, Ideas, Done.
+A project opens on Tree, a hierarchy of its tasks. Cycle through Tree, Ready, Doing, Open, Ideas, Done and Pending.
 
 ### Keys
 
@@ -49,9 +49,10 @@ waits, the status line lists the view's sort keys and the direction they sort, a
 
 | | |
 |---|---|
-| move | `j`/`k` or Up/Down · `h`/`l` or Left/Right switch tabs · `tab`/`shift+tab` cycle tabs · `1`–`5` pick a tab · `g g`/Home top (Project and Task views) · `G`/End bottom (Project view) · `pgup`/`pgdn` (`ctrl+b`/`ctrl+f`) page the Task view and the legend |
+| move | `j`/`k` or Up/Down · `h`/`l` or Left/Right switch flat tabs · `tab`/`shift+tab` cycle tabs · `0` for Tree, `1`–`5` for flat tabs · `g g`/Home top (Project and Task views) · `G`/End bottom (Project view) · `pgup`/`pgdn` (`ctrl+b`/`ctrl+f`) page the Task view and the legend |
 | open | `enter`/`i` open · `esc` back · `/` filter · `F5` reload |
-| sort | `s p` priority · `s a` age · `s t` title, ascending; `S` as the prefix sorts descending. In Projects, `p` is prefix and `a` is activity |
+| tree | `z` toggle a branch · `l`/Right open task detail · `h`/Left return from detail |
+| sort | `s p` priority · `s a` age · `s t` title, ascending; `S` as the prefix sorts descending on flat task tabs. In Projects, `p` is prefix and `a` is activity |
 | task | `a` add · `e` edit · `space` start · `p` park · `d` done · `x` drop · `y` copy id in the Task view |
 | launch | `c l` Claude · `c o` Codex · `c r` Crush · `c O` OpenCode · `c c` picker |
 | app | `?` legend · `W` console · `q` quit (or close a panel) |

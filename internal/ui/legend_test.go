@@ -36,7 +36,7 @@ func TestLegendGroupsReflowFourAcrossTwoByTwoThenStacked(t *testing.T) {
 	if lipgloss.Height(narrow) <= lipgloss.Height(mid) {
 		t.Fatalf("stacked is tallest:\n%s", narrow)
 	}
-	for _, want := range []string{"j/k", "move", "h/l", "enter/i", "open", "c …", "launch agent", "space", "F5", "g g/G", "quit / close", "1–5"} {
+	for _, want := range []string{"j/k", "move", "h/l", "enter/i", "open", "c …", "launch agent", "space", "F5", "g g/G", "quit / close", "1–5", "tree tab", "toggle branch", "return to tree"} {
 		if !strings.Contains(wide, want) {
 			t.Errorf("legend lacks %q", want)
 		}

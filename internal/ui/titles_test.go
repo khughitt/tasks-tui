@@ -18,7 +18,7 @@ func TestFilterMatchesLongTitleAndTldr(t *testing.T) {
 		"warnings":[]
 	}`)
 	env := testEnv(f)
-	pv := newProjectView(env, "tui")
+	pv := newReadyProjectView(env, "tui")
 	d := drive(t, New(env, Options{Stack: []view{pv}}))
 	d.Expect("tui-hhh888")
 	d.Key("/")
@@ -27,6 +27,7 @@ func TestFilterMatchesLongTitleAndTldr(t *testing.T) {
 	if len(pv.rows) != 2 {
 		t.Fatalf("ready filter rows=%d %+v", len(pv.rows), pv.rows)
 	}
+	d.Key("shift+tab")
 	d.Key("shift+tab")
 	d.Expect("tui-ccc333")
 	if len(pv.pending) != 1 || pv.pending[0].Task.ID != "tui-ccc333" {
