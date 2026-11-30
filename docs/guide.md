@@ -76,7 +76,7 @@ if needed. The active pane is marked `[focus]`. In detail, `j`/`k` scroll,
 `enter`/`i` opens pending decisions when present, and `h`/Left, `esc` or Backspace
 returns to the same tree row. `tab`/`shift+tab` cycles tabs from either pane.
 On a narrow terminal the focused pane fills the screen. Resizing keeps focus
-and selection, and browsing the narrow tree does not fetch task detail.
+and selection. The narrow tree loads task detail on focus.
 A detail error shows the selected ID and can be retried with F5.
 
 A row shows the id in the project's accent, `P<n>`, size, complexity, process,

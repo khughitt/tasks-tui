@@ -326,3 +326,88 @@ func TestTreeDetailReturnsToTheSameScrolledTreeWindow(t *testing.T) {
 		t.Fatalf("tree scroll offset after focus = %d, want %d", v.offset, offset)
 	}
 }
+
+func TestTreeDetailHiddenRefreshUsesNewCheckoutAndKeepsScroll(t *testing.T) {
+	f := treeDetailFake()
+	oldPark := parkedRow(treeRoot, "Tree root", "todo", "/wt/old")
+	newPark := parkedRow(treeRoot, "Tree root", "todo", "/wt/new")
+	showPark := parkedRow(treeRoot, "Tree root", "todo", "/wt/from-show")
+	prime := tasksctl.PrimeResult{Prefix: "tui", Ready: []tasksctl.Row{}, Doing: []tasksctl.Row{}, Parked: []tasksctl.ParkedRow{oldPark}, Warnings: []string{}}
+	f.on("", "prime --project tui", prime)
+	f.on("/wt/old", "show "+treeRoot, treeShow(treeRoot, map[string]any{"park": oldPark.Park}))
+	f.on("/wt/new", "show "+treeRoot, treeShow(treeRoot, map[string]any{"park": showPark.Park}))
+	d, v, app := treeDetailDriver(t, f, 80)
+	d.Key("l")
+	d.Expect("Task body for " + treeRoot)
+	d.Key("j")
+	offset := v.detail.task.vp.YOffset()
+	if offset == 0 {
+		t.Fatal("detail did not scroll")
+	}
+	d.Key("h")
+	prime.Parked = []tasksctl.ParkedRow{newPark}
+	f.on("", "prime --project tui", prime)
+	d.Key("f5")
+	if got := f.writes(); !slices.Equal(got, []string{"@/wt/old show " + treeRoot}) {
+		t.Fatalf("narrow hidden refresh issued a Show: %v", got)
+	}
+
+	d.Key("l")
+	d.Expect("Task [focus]")
+	if got := f.writes(); !slices.Equal(got, []string{"@/wt/old show " + treeRoot, "@/wt/new show " + treeRoot}) {
+		t.Fatalf("reopened task did not refresh from the current row checkout: %v", got)
+	}
+	if got := v.detail.task.vp.YOffset(); got != offset {
+		t.Fatalf("same-ID refresh changed scroll offset to %d, want %d", got, offset)
+	}
+	var checkouts []string
+	app.env.Spawn = func(p launch.Plan) error { checkouts = append(checkouts, p.Dir); return nil }
+	chord(t, d, app, "c", "o")
+	d.Key("h")
+	chord(t, d, app, "c", "o")
+	if !slices.Equal(checkouts, []string{"/wt/from-show", "/wt/new"}) {
+		t.Fatalf("focused detail then tree launch checkouts = %v", checkouts)
+	}
+}
+
+func TestTreeDetailHiddenRefreshIgnoresOutstandingError(t *testing.T) {
+	f := treeDetailFake()
+	d, v, app := treeDetailDriver(t, f, 80)
+	_, read := app.update(tea.KeyPressMsg{Code: 'l', Text: "l"})
+	oldResult := read().(loadMsg)
+	oldResult.err = errors.New("old checkout error")
+	app.update(tea.KeyPressMsg{Code: 'h', Text: "h"})
+	_, reload := app.update(tea.KeyPressMsg{Code: tea.KeyF5})
+	if _, cmd := app.update(reload()); cmd != nil {
+		t.Fatal("narrow hidden refresh scheduled Show")
+	}
+	d.Feed(oldResult)
+	d.ExpectNot("old checkout error")
+	if v.detail.err != nil {
+		t.Fatalf("hidden detail accepted an obsolete error: %v", v.detail.err)
+	}
+	d.Key("l")
+	d.Expect("Task body for " + treeRoot)
+	if countCalls(f, "@/r/tui show "+treeRoot) != 2 {
+		t.Fatalf("reopening should retry once: %v", f.calls)
+	}
+}
+
+func TestTreeDetailRefreshDoesNotBypassPendingDebounce(t *testing.T) {
+	f := treeDetailFake()
+	d, v, app := treeDetailDriver(t, f, 120)
+	_, forest := app.update(tickMsg{})
+	app.update(tea.KeyPressMsg{Code: 'j', Text: "j"})
+	awaitB := v.detail.pending
+	_, bypass := app.update(forest())
+	if bypass != nil {
+		bypass()
+	}
+	app.update(tea.KeyPressMsg{Code: 'j', Text: "j"})
+	d.Feed(awaitB)
+	d.Feed(v.detail.pending)
+	d.Expect("Task body for " + treeA)
+	if got, want := f.writes(), []string{"@/r/tui show " + treeRoot, "@/r/tui show " + treeA}; !slices.Equal(got, want) {
+		t.Fatalf("forest reload fetched a row before it settled: %v, want %v", got, want)
+	}
+}

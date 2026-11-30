@@ -18,10 +18,11 @@ type treeDetail struct {
 	pending *treePreviewMsg
 	err     error
 	focused bool
+	stale   bool
 }
 
 func (d *treeDetail) ready() bool {
-	return d.task != nil && d.task.data != nil && !d.task.loading() && d.err == nil
+	return !d.stale && d.task != nil && d.task.data != nil && !d.task.loading() && d.err == nil
 }
 
 func (v *projectView) treeDetailFocused() bool {
@@ -50,16 +51,21 @@ func (v *projectView) syncTreeDetail(refresh bool) tea.Cmd {
 	if tgt == nil {
 		return nil
 	}
-	_, right := v.treeWidths(v.width)
-	if right == 0 && !d.focused {
+	// A preview still waiting for its debounce should use the new row when it settles.
+	refresh = refresh && d.task != nil && (d.task.loading() || d.task.data != nil || d.err != nil)
+	if !v.showingTreeDetail() {
 		d.pending = nil
+		if refresh {
+			d.stale = true
+			d.task.loader = NewLoader()
+		}
 		return nil
 	}
 	if d.task == nil {
 		d.task = newTaskView(v.env, *tgt)
 	}
 	// An accepted forest reload may supply a different checkout for the same ID.
-	if refresh || (d.focused && !d.ready() && !d.task.loading() && d.err == nil) {
+	if d.stale || refresh || (d.focused && !d.ready() && !d.task.loading() && d.err == nil) {
 		return v.loadTreeDetail(*tgt)
 	}
 	if d.pending != nil || d.task.loading() || d.task.data != nil || d.err != nil {
@@ -71,7 +77,7 @@ func (v *projectView) syncTreeDetail(refresh bool) tea.Cmd {
 }
 
 func (v *projectView) loadTreeDetail(tgt target) tea.Cmd {
-	v.detail.pending, v.detail.err = nil, nil
+	v.detail.pending, v.detail.err, v.detail.stale = nil, nil, false
 	return v.detail.task.load(tgt)
 }
 

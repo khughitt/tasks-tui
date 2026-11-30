@@ -161,7 +161,8 @@ Stale claims can mark a row, and checkout selection still requires a live claim.
 When both panes fit, a Tree preview issues one `show <id>` after the selection
 settles for 150 ms. Focusing detail can start the same read immediately.
 A Tree reload refreshes same-ID detail using the accepted row's checkout
-markers. Completed detail can supply fresh markers for its own focused task.
+markers. A narrow tree refreshes hidden detail when it becomes visible again.
+Completed detail can supply fresh markers for its own focused task.
 
 A project row's `counts`, `total` and `last_activity`, and a tag's `meaning`, must be
 present but may be null. Every other field may be omitted or null, including empty

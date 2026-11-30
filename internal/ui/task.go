@@ -58,8 +58,9 @@ func (v *taskView) reload() tea.Cmd {
 }
 
 func (v *taskView) load(tgt target) tea.Cmd {
-	return v.loader.Request(func(gen uint64) tea.Cmd {
-		return v.loader.Cmd(gen, func() (any, error) {
+	loader := v.loader
+	return loader.Request(func(gen uint64) tea.Cmd {
+		return loader.Cmd(gen, func() (any, error) {
 			ctx, cancel := v.env.ctx()
 			defer cancel()
 			co := v.env.checkout(tgt)
