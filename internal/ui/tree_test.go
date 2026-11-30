@@ -51,7 +51,7 @@ func treeViewFor(t *testing.T, f *fakeRunner) (*uitest.Driver, *projectView, *Ap
 	env := testEnv(f)
 	proj := newProjectView(env, "tui")
 	app := New(env, Options{Stack: []view{&stubView{name: "Projects"}, proj}})
-	return drive(t, app), proj, app
+	return uitest.New(t, app, 100, 40), proj, app
 }
 
 func assertTreeIDs(t *testing.T, v *projectView, want ...string) {
@@ -95,10 +95,11 @@ func TestTreeNavigationFilterAndTabCycle(t *testing.T) {
 		t.Fatal("moving the tree cursor must not read detail")
 	}
 	d.Key("right")
-	if _, ok := app.top().(*taskView); !ok {
-		t.Fatal("opening a branch task should push full-screen detail")
+	if app.top() != v {
+		t.Fatal("Tree should own the narrow full-screen detail")
 	}
 	d.Expect("Grandchild detail")
+	d.ExpectNot("0 Tree 5")
 	d.Key("left")
 	assertTreeSelection(t, v, treeDeep)
 	d.Key("k")

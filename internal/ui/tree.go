@@ -2,8 +2,8 @@ package ui
 
 import (
 	"strings"
+	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/khughitt/tasks-tui/internal/tasksctl"
 )
 
@@ -18,6 +18,7 @@ type projectTree struct {
 	nodes              map[string]*treeNode
 	folds              map[string]bool
 	entryID            string
+	minWidth           int
 	matches, heading   int
 }
 
@@ -203,6 +204,12 @@ func (v *projectView) acceptTree(d projectData) {
 	id := v.treeSelection()
 	preferred := v.tree.path(id)
 	v.tree.replace(d.forest, d.prime)
+	cells := make([][]cell, 0, len(v.tree.nodes))
+	now := time.Now()
+	for _, node := range v.tree.nodes {
+		cells = append(cells, v.env.Styles.taskCells(node.row, now, false))
+	}
+	v.tree.minWidth = taskTable.minWidth(cells)
 	if v.tree.entryID != "" {
 		id = v.tree.entryID
 		preferred = []string{id}
@@ -220,13 +227,4 @@ func (v *projectView) foldTree() {
 		v.tree.setExpanded(node, !v.tree.expanded(node))
 		v.rebuildTree([]string{id})
 	}
-}
-
-func (v *projectView) openTreeTask() tea.Cmd {
-	if t := v.current(); t != nil {
-		detail := newTaskView(v.env, *t)
-		detail.fromTree = true
-		return func() tea.Msg { return pushMsg{v: detail} }
-	}
-	return nil
 }

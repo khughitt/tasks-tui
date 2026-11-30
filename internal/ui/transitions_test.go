@@ -232,14 +232,15 @@ func TestPasteGoesToThePrompt(t *testing.T) {
 func TestParkRefusesEmptyNextStepAndEscCancels(t *testing.T) {
 	f := projectFake()
 	d, _ := transitions(t, f)
+	beforePark := len(f.writes())
 	d.Key("p")
 	d.Expect("next step")
 	d.Key("enter")
 	d.Expect("next step is required")
 	d.Key("esc")
 	d.ExpectNot("next step is required")
-	if w := f.writes(); len(w) != 0 {
-		t.Fatalf("no write may run: %v", w)
+	if w := f.writes(); len(w) != beforePark {
+		t.Fatalf("no write may run: %v", w[beforePark:])
 	}
 }
 

@@ -41,6 +41,8 @@ type projectData struct {
 
 type projectView struct {
 	tree          projectTree
+	detail        treeDetail
+	width         int
 	env           *Env
 	prefix        string
 	loader        *Loader
@@ -68,11 +70,20 @@ type projectView struct {
 func newProjectView(env *Env, prefix string) *projectView {
 	return &projectView{env: env, prefix: prefix, tab: tabTree, loader: NewLoader()}
 }
-func (v *projectView) title() string      { return v.prefix }
-func (v *projectView) project() string    { return v.prefix }
-func (v *projectView) capturing() bool    { return v.filtering }
-func (v *projectView) loading() bool      { return v.loader.InFlight() }
-func (v *projectView) warnings() []string { return v.warns }
+func (v *projectView) title() string   { return v.prefix }
+func (v *projectView) project() string { return v.prefix }
+func (v *projectView) capturing() bool { return v.filtering }
+func (v *projectView) loading() bool {
+	return v.loader.InFlight() || (v.showingTreeDetail() && v.detail.task != nil && v.detail.task.loading())
+}
+func (v *projectView) warnings() []string {
+	if v.showingTreeDetail() && v.detail.task != nil && v.detail.err == nil {
+		if detail := v.detail.task.warnings(); len(detail) > 0 {
+			return append(append([]string(nil), v.warns...), detail...)
+		}
+	}
+	return v.warns
+}
 func (v *projectView) pendingTarget(item tasksctl.PendingItem) target {
 	return target{
 		ID:     item.Task.ID,
@@ -91,6 +102,13 @@ func (v *projectView) current() *target {
 		t := v.pendingTarget(v.pending[v.sel])
 		return &t
 	}
+	if v.treeDetailFocused() && v.detail.ready() {
+		return v.detail.task.current()
+	}
+	return v.rowTarget()
+}
+
+func (v *projectView) rowTarget() *target {
 	if v.sel < 0 || v.sel >= len(v.rows) || v.rows[v.sel].Unresolved {
 		return nil
 	}
@@ -375,6 +393,7 @@ func (v *projectView) setTab(t tab) tea.Cmd {
 		v.all, v.rows = nil, nil
 		v.pendingAll, v.pending, v.pendingCov = nil, nil, nil
 		v.pendingParks, v.pendingClaims = nil, nil
+		v.detail = treeDetail{}
 		v.hasData = false
 		v.sel, v.offset = 0, 0
 	} else if t != tabTree {
@@ -393,9 +412,21 @@ func (v *projectView) rowCount() int {
 
 func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		v.width = msg.Width
+		if v.tab == tabTree {
+			return v, v.syncTreeDetail(false)
+		}
+	case stylesChangedMsg:
+		if v.detail.task != nil {
+			_, cmd := v.detail.task.update(msg)
+			return v, cmd
+		}
+	case *treePreviewMsg:
+		return v, v.updateTreePreview(msg)
 	case loadMsg:
 		if msg.loader != v.loader.ID() {
-			return v, nil
+			return v, v.updateTreeDetail(msg)
 		}
 		accept, next := v.loader.Done(msg.gen)
 		if !accept || msg.background {
@@ -423,10 +454,12 @@ func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 			v.loadedTab, v.hasData = d.tab, true
 			v.warns = d.warnings
 			if d.tab == tabTree {
+				previous := v.treeSelection()
 				v.acceptTree(d)
-			} else {
-				v.applyFilter()
+				refreshDetail := v.detail.task != nil && v.treeSelection() == previous
+				return v, tea.Batch(next, v.syncTreeDetail(refreshDetail))
 			}
+			v.applyFilter()
 		}
 		return v, next
 	case tea.KeyPressMsg:
@@ -445,7 +478,15 @@ func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 				}
 			}
 			v.applyFilter()
+			if v.tab == tabTree {
+				return v, v.syncTreeDetail(false)
+			}
 			return v, nil
+		}
+		if v.treeDetailFocused() {
+			if cmd, handled := v.detailKey(msg); handled {
+				return v, cmd
+			}
 		}
 		switch {
 		case key.Matches(msg, keys.Down):
@@ -497,6 +538,9 @@ func (v *projectView) update(msg tea.Msg) (view, tea.Cmd) {
 		case key.Matches(msg, keys.Digits):
 			return v, v.setTab(tabFor(msg.String()))
 		}
+		if v.tab == tabTree {
+			return v, v.syncTreeDetail(false)
+		}
 	}
 	return v, nil
 }
@@ -520,7 +564,11 @@ func (v *projectView) chip(n int, label string, hot lipgloss.Style) string {
 }
 
 func (v *projectView) render(width, height int) string {
-	return v.renderAt(width, height, time.Now())
+	now := time.Now()
+	if v.tab == tabTree {
+		return v.renderTree(width, height, now)
+	}
+	return v.renderAt(width, height, now)
 }
 
 func (v *projectView) renderAt(width, height int, now time.Time) string {

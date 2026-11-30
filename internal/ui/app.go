@@ -61,13 +61,23 @@ func (a *App) tick() tea.Cmd {
 	}
 	return tea.Tick(a.opts.Refresh, func(time.Time) tea.Msg { return tickMsg{} })
 }
-func (a *App) push(v view) tea.Cmd { a.stack = append(a.stack, v); return v.reload() }
+func (a *App) push(v view) tea.Cmd {
+	a.stack = append(a.stack, v)
+	return a.resumeTop()
+}
+func (a *App) resumeTop() tea.Cmd {
+	v := a.top()
+	if p, ok := v.(*projectView); ok {
+		p.width = a.width
+	}
+	return v.reload()
+}
 func (a *App) pop() tea.Cmd {
 	if len(a.stack) == 1 {
 		return nil
 	}
 	a.stack = a.stack[:len(a.stack)-1]
-	return a.top().reload()
+	return a.resumeTop()
 }
 
 func (a *App) Update(raw tea.Msg) (tea.Model, tea.Cmd) {
@@ -95,7 +105,7 @@ func (a *App) update(raw tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := raw.(type) {
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
-		return a, nil
+		return a, a.toTop(msg)
 	case tickMsg:
 		return a, tea.Batch(a.top().reload(), a.tick())
 	case pushMsg:
@@ -140,14 +150,9 @@ func (a *App) update(raw tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		a.log.AddWarnings(msg.action, msg.warnings)
 		a.log.Add(LevelInfo, msg.action)
-		a.stack = a.stack[:len(a.stack)-1]
-		return a, a.top().reload()
+		return a, a.pop()
 	case formCloseMsg:
-		if len(a.stack) > 1 {
-			a.stack = a.stack[:len(a.stack)-1]
-			return a, a.top().reload()
-		}
-		return a, nil
+		return a, a.pop()
 	case launchMsg:
 		if msg.err != nil {
 			a.log.Add(LevelError, "launch: "+msg.err.Error())
@@ -223,6 +228,10 @@ func (a *App) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	}
+	if p, ok := a.top().(*projectView); ok && p.treeDetailFocused() && key.Matches(msg, keys.Back) {
+		a.chord = chordState{}
+		return a.toTop(msg)
+	}
 	if a.chord.prefix != "" {
 		msg = tea.KeyPressMsg{Text: a.chord.prefix + " " + msg.String()}
 		a.chord = chordState{}
@@ -260,9 +269,6 @@ func (a *App) key(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, keys.Drop):
 		return a.openDrop()
 	default:
-		if task, ok := a.top().(*taskView); ok && task.fromTree && key.Matches(msg, keys.TreeDetailBack) {
-			return a.pop()
-		}
 		return a.toTop(msg)
 	}
 	return nil

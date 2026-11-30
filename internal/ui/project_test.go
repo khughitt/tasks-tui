@@ -21,6 +21,7 @@ func projectFake() *fakeRunner {
 	rows := rowsJSON(row("tui-aaa111", "todo", 2), row("tui-ddd444", "todo", 3))
 	f.on("", "ready --project tui", rows)
 	f.on("", "tree --project tui", strings.Replace(rows, `"tasks"`, `"nodes"`, 1))
+	f.on("/r/tui", "show tui-aaa111", showJSON(tasksctl.Task{ID: "tui-aaa111", Title: "Preview", Status: "todo", Priority: 2, Created: "t", Updated: "t"}, nil))
 	f.on("", "list --project tui --status doing", rowsJSON(row("tui-bbb222", "doing", 1)))
 	f.on("", "list --project tui --parked", parkedJSON(parkedRow("tui-ccc333", "parked one", "todo", "/wt/c")))
 	f.on("", "list --project tui", rowsJSON(row("tui-aaa111", "todo", 2), row("tui-bbb222", "doing", 1)))

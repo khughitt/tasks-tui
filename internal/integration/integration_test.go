@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/khughitt/tasks-tui/internal/config"
 	"github.com/khughitt/tasks-tui/internal/launch"
 	"github.com/khughitt/tasks-tui/internal/tasksctl"
@@ -100,7 +102,7 @@ func TestProjectViewAgainstRealBinary(t *testing.T) {
 
 	env.SetProjects(projects.Projects)
 	app := ui.New(env, ui.Options{Stack: []ui.View{ui.NewProjectView(env, "zz")}})
-	d := uitest.New(t, app, 120, 40)
+	d := uitest.New(t, app, 100, 40)
 	logged := func(text string) bool {
 		for _, m := range app.Messages() {
 			if strings.Contains(m.Text, text) {
@@ -116,9 +118,13 @@ func TestProjectViewAgainstRealBinary(t *testing.T) {
 	d.Expect("0 Tree 3", grandchild)
 	d.Key("j")
 	d.Key("l")
-	d.Expect("Real nested task detail")
+	d.Expect("Task [focus]", "Real nested task detail")
+	d.ExpectNot("0 Tree 3")
+	d.Feed(tea.WindowSizeMsg{Width: 136, Height: 40})
+	d.Expect("0 Tree 3", "Task [focus]", "Real nested task detail")
 	d.Key("esc")
-	d.Expect("0 Tree 3", grandchild)
+	d.Expect("Tree [focus]", "0 Tree 3", grandchild)
+	d.Feed(tea.WindowSizeMsg{Width: 100, Height: 40})
 	d.Key("home")
 	d.Key("space") // start the highlighted (P1) task through the real binary
 	if !logged("start zz-") {

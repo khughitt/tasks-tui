@@ -37,6 +37,7 @@ func TestProjectsViewLoadsPaneAndStripAndOpens(t *testing.T) {
 	f.on("", "list --all-projects --parked", parkedJSON(parkedRow("ops-ccc333", "p", "todo", "/r/ops")))
 	f.on("", "prime --project tui", primeJSON("tui"))
 	f.on("", "tree --project tui", strings.Replace(rowsJSON(row("tui-aaa111", "todo", 2)), `"tasks"`, `"nodes"`, 1))
+	f.on("/r/tui", "show tui-aaa111", showJSON(tasksctl.Task{ID: "tui-aaa111", Title: "Task preview", Status: "todo", Created: "t", Updated: "t"}, nil))
 	env := testEnv(f)
 	pv := newProjectsView(env)
 	app := New(env, Options{Stack: []view{pv}})
@@ -65,12 +66,13 @@ func TestProjectsViewLoadsPaneAndStripAndOpens(t *testing.T) {
 	}
 	d.Key("esc")
 	d.Expect("1 doing · 1 parked across 2 projects")
+	beforeFilter := f.writes()
 	d.Key("/")
 	d.Type("s")
 	d.Key("enter")
 	d.ExpectNot("tui-aaa111")
-	if len(f.writes()) != 0 {
-		t.Fatalf("filtering ran transition: %v", f.writes())
+	if !slices.Equal(f.writes(), beforeFilter) {
+		t.Fatalf("filtering issued a task-scoped command: %v", f.writes())
 	}
 	if f.called("prime --project ops") {
 		t.Fatal("unreachable project gets no pane")

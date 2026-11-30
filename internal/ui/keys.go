@@ -130,7 +130,7 @@ var keys = keymap{
 	Tree:           scoped("tasks", "tree", "", key.NewBinding(key.WithKeys("0"), key.WithHelp("0", "tree tab"))),
 	TreeFold:       scoped("tree", "fold", "", key.NewBinding(key.WithKeys("z"), key.WithHelp("z", "toggle branch"))),
 	TreePrev:       scoped("tree", "prev", "", key.NewBinding(key.WithKeys("h", "left"))),
-	TreeNext:       scoped("tree", "next", "", key.NewBinding(key.WithKeys("l", "right"), key.WithHelp("l / →", "open detail"))),
+	TreeNext:       scoped("tree", "next", "", key.NewBinding(key.WithKeys("l", "right"), key.WithHelp("l / →", "focus task detail"))),
 	TreeDetailBack: scoped("tree-detail", "prev", "", key.NewBinding(key.WithKeys("h", "left"), key.WithHelp("h / ←", "return to tree"))),
 	Sort:           key.NewBinding(key.WithKeys(sortSeqs()...), key.WithHelp("s …/S …", "sort asc / desc")), // rows: projectsSort, tasksSort
 	Copy:           scoped("tasks", "yank", "", key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "copy id"))),

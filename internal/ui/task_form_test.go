@@ -153,7 +153,7 @@ func TestClosingTaskFormReloadsTheUnderlyingView(t *testing.T) {
 	d.Key("a")
 	d.Key("esc")
 	if got := countCalls(f, "tree --project tui"); got != 2 {
-		t.Fatalf("ready reloads after close: got %d, want 2", got)
+		t.Fatalf("tree reloads after close: got %d, want 2", got)
 	}
 }
 
@@ -163,7 +163,7 @@ func TestRefreshDoesNotOverwriteAnOpenEditForm(t *testing.T) {
 		Created: "2026-09-13T09:00:00Z", Updated: "2026-09-13T10:00:00Z", Body: "", Tags: []string{}}
 	f.on("/r/tui", "show tui-aaa111", showJSON(task, nil))
 	env := testEnv(f)
-	app := New(env, Options{Stack: []view{newProjectView(env, "tui")}})
+	app := New(env, Options{Stack: []view{newReadyProjectView(env, "tui")}})
 	d := drive(t, app)
 	d.Key("e")
 	d.Key("ctrl+u")
