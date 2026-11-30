@@ -18,13 +18,12 @@ type taskData struct {
 }
 
 type taskView struct {
-	fromTree bool
-	env      *Env
-	tgt      target
-	loader   *Loader
-	data     *taskData
-	vp       viewport.Model
-	width    int
+	env    *Env
+	tgt    target
+	loader *Loader
+	data   *taskData
+	vp     viewport.Model
+	width  int
 }
 
 func newTaskView(env *Env, t target) *taskView {
@@ -55,9 +54,13 @@ func (v *taskView) current() *target {
 }
 
 func (v *taskView) reload() tea.Cmd {
-	tgt := *v.current()
-	return v.loader.Request(func(gen uint64) tea.Cmd {
-		return v.loader.Cmd(gen, func() (any, error) {
+	return v.load(*v.current())
+}
+
+func (v *taskView) load(tgt target) tea.Cmd {
+	loader := v.loader
+	return loader.Request(func(gen uint64) tea.Cmd {
+		return loader.Cmd(gen, func() (any, error) {
 			ctx, cancel := v.env.ctx()
 			defer cancel()
 			co := v.env.checkout(tgt)
@@ -93,7 +96,9 @@ func (v *taskView) update(msg tea.Msg) (view, tea.Cmd) {
 		d := msg.data.(taskData)
 		v.data = &d
 		v.tgt.Park, v.tgt.Claim = d.res.Park, d.res.Claim
+		offset := v.vp.YOffset()
 		v.vp.SetContent(v.content())
+		v.vp.SetYOffset(offset)
 		return v, next
 	case tea.KeyPressMsg:
 		switch {
@@ -123,14 +128,16 @@ func (v *taskView) update(msg tea.Msg) (view, tea.Cmd) {
 }
 
 func (v *taskView) render(width, height int) string {
+	offset := v.vp.YOffset()
+	v.vp.SetWidth(width)
+	v.vp.SetHeight(height)
 	if v.width != width {
 		v.width = width
 		if v.data != nil {
 			v.vp.SetContent(v.content())
 		}
 	}
-	v.vp.SetWidth(width)
-	v.vp.SetHeight(height)
+	v.vp.SetYOffset(offset)
 	if v.data == nil {
 		return v.env.Styles.Muted.Render("loading " + v.tgt.ID + " …")
 	}

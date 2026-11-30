@@ -95,7 +95,7 @@ the id is there, it takes the title, park and claim from that row. Otherwise it 
 | `list --project <p> [--status doing\|idea\|done] [--sort updated]` | Doing, Open, Ideas, Done tabs | `tasks[]` list rows |
 | `list --project <p> --parked` | Doing tab; `tasks-tui <id>` | `tasks[]` parked rows |
 | `list --all-projects --pending` / `list --project <p> --pending` | Pending queue view | `observed_at`, `coverage.{complete,unavailable_projects}`, `items[]` (`decision` and `legacy_wait` items with nullable `opened_at`/`age_seconds`), `warnings` |
-| `show <id>` | Task view; edit form; `tasks-tui <id>`; human-request park | `task.{id,title,status,priority,size,complexity,process,owner,created,started,updated,completed,tags,source,spec,plan,step,body,notes[]}`, `spec_path`, `plan_path`, `step_found`, `parent`, `children[]`, `depends_on[]`, `claim`, `park` (with optional `decision_id`), `escalation`, `periodic.{every,due}`, optional `decisions[]` |
+| `show <id>` | Task view; Tree preview/detail; edit form; `tasks-tui <id>`; human-request park | `task.{id,title,status,priority,size,complexity,process,owner,created,started,updated,completed,tags,source,spec,plan,step,body,notes[]}`, `spec_path`, `plan_path`, `step_found`, `parent`, `children[]`, `depends_on[]`, `claim`, `park` (with optional `decision_id`), `escalation`, `periodic.{every,due}`, optional `decisions[]` |
 | `tags --project <p>` | task form | `tags[].tag`, for completion |
 
 The task view reads optional `show.actions[]` from the same detail call. It
@@ -158,6 +158,11 @@ omits `park` and `claim`. Each Tree reload reads Prime for the header and joins
 those markers by task ID, using the first populated value for each field across
 `parked`, `doing`, then `ready`. IDs found only in Prime contribute no tree rows.
 Stale claims can mark a row, and checkout selection still requires a live claim.
+When both panes fit, a Tree preview issues one `show <id>` after the selection
+settles for 150 ms. Focusing detail can start the same read immediately.
+A Tree reload refreshes same-ID detail using the accepted row's checkout
+markers. A narrow tree refreshes hidden detail when it becomes visible again.
+Completed detail can supply fresh markers for its own focused task.
 
 A project row's `counts`, `total` and `last_activity`, and a tag's `meaning`, must be
 present but may be null. Every other field may be omitted or null, including empty

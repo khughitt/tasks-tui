@@ -217,7 +217,7 @@ func TestProjectViewPendingTabLoadsAndAnswers(t *testing.T) {
 	pv := newProjectView(env, "tui")
 	d := drive(t, New(env, Options{Stack: []view{pv}}))
 	d.Expect("tui-aaa111")
-	// Shift+tab from Ready wraps cleanly to Pending tab!
+	// Shift+Tab goes from the default Tree to Pending.
 	d.Key("shift+tab")
 	d.Expect("pending decisions", "6f76bdab", "legacy:awaiting_user")
 	if !f.called("list --project tui --pending") {

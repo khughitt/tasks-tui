@@ -65,11 +65,19 @@ switches.
 
 Tree lists branches first, with remaining roots under **Ungrouped tasks** when
 both sections are present. Roots start expanded. Press `z` to fold or unfold the
-selected branch. `l`/Right or `enter`/`i` opens the task full-screen. `h`/Left,
-`esc` or Backspace returns to the same tree row. The Tree tab counts visible
+selected branch. The Tree tab counts visible
 tasks. When filtering it searches folded descendants too, shows their ancestors
 for context, and counts only the matches. Folding resumes when the query is
 cleared, with the selected task's ancestors open.
+
+On a wide terminal, the selected task appears beside the tree after the highlight
+settles. Press `l`/Right or `enter`/`i` to focus its detail and load it immediately
+if needed. The active pane is marked `[focus]`. In detail, `j`/`k` scroll,
+`enter`/`i` opens pending decisions when present, and `h`/Left, `esc` or Backspace
+returns to the same tree row. `tab`/`shift+tab` cycles tabs from either pane.
+On a narrow terminal the focused pane fills the screen. Resizing keeps focus
+and selection. The narrow tree loads task detail on focus.
+A detail error shows the selected ID and can be retried with F5.
 
 A row shows the id in the project's accent, `P<n>`, size, complexity, process,
 status, the age of the last update, a marker column, and the title followed by its
@@ -272,5 +280,5 @@ Recorded direction, not current capability:
 - Editing priority, size, complexity and process in the form, and adding and removing
   dependencies.
 - Notes, block and unblock, shelve and unshelve from the TUI.
-- Side-by-side task detail in Tree and dependency graph views.
+- Dependency graph views.
 - Showing lanes and needs from the tasks JSON.

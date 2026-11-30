@@ -15,7 +15,7 @@ func TestLaunchSpawnsInTheParkedWorktreeWithoutChangingStatus(t *testing.T) {
 	env := testEnv(f)
 	var got launch.Plan
 	env.Spawn = func(p launch.Plan) error { got = p; return nil }
-	app := New(env, Options{Stack: []view{newProjectView(env, "tui")}})
+	app := New(env, Options{Stack: []view{newReadyProjectView(env, "tui")}})
 	d := drive(t, app)
 	d.Key("2")
 	d.Expect("tui-ccc333")
