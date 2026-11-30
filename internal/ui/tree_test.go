@@ -182,12 +182,16 @@ func TestTreePrimeMarkersDriveActions(t *testing.T) {
 	doingDuplicate.Claim = live
 	ready := row(treeDeep, "todo", 2)
 	ready.Park = &tasksctl.ParkInfo{Worktree: "/wt/other"}
-	prime := tasksctl.PrimeResult{Prefix: "tui", Ready: []tasksctl.Row{ready, row("tui-000099", "todo", 2)}, Doing: []tasksctl.Row{doing, doingDuplicate}, Parked: []tasksctl.ParkedRow{parked}, Warnings: []string{"stale claim warning"}}
+	standalone := row(treeSolo, "todo", 2)
+	standalone.Claim = stale
+	prime := tasksctl.PrimeResult{Prefix: "tui", Ready: []tasksctl.Row{ready, standalone, row("tui-000099", "todo", 2)}, Doing: []tasksctl.Row{doing, doingDuplicate}, Parked: []tasksctl.ParkedRow{parked}, Warnings: []string{"stale claim warning"}}
 	raw, _ := json.Marshal(prime)
 	f.on("", "prime --project tui", string(raw))
 	f.on("", "tree --project tui", treeFixture())
 	f.on("/wt/c", "start "+treeDeep, `{"id":"`+treeDeep+`","warnings":[]}`)
 	f.on("/wt/live", "start "+treeRoot, `{"id":"`+treeRoot+`","warnings":[]}`)
+	f.on("/r/tui", "start "+treeSolo, `{"id":"`+treeSolo+`","warnings":[]}`)
+	f.on("/r/tui", "start "+treeDeep, `{"id":"`+treeDeep+`","warnings":[]}`)
 	d, v, _ := treeViewFor(t, f)
 	d.Expect("◆", "live owner")
 	assertTreeIDs(t, v, treeRoot, treeZ, treeA, treeSolo)
@@ -195,6 +199,10 @@ func TestTreePrimeMarkersDriveActions(t *testing.T) {
 	if countCalls(f, "@/wt/live start "+treeRoot) != 1 || countCalls(f, "tree --project tui") != 2 || countCalls(f, "prime --project tui") != 2 {
 		t.Fatalf("live claim start or reload calls: %v", f.calls)
 	}
+	d.Key("end")
+	assertTreeSelection(t, v, treeSolo)
+	d.Key("space")
+	d.Key("home")
 	d.Key("j")
 	d.Key("z")
 	d.Key("j")
@@ -208,16 +216,22 @@ func TestTreePrimeMarkersDriveActions(t *testing.T) {
 	}
 	f.on("", "prime --project tui", primeJSON("tui"))
 	d.Key("space")
-	if countCalls(f, "@/wt/c start "+treeDeep) != 1 || countCalls(f, "tree --project tui") != 3 || countCalls(f, "prime --project tui") != 3 {
-		t.Fatalf("start or reload calls: %v", f.calls)
+	assertTreeSelection(t, v, treeDeep)
+	if target := v.current(); target.Park != nil || target.Claim != nil {
+		t.Fatalf("cleared marker remains in target: %+v", target)
+	}
+	d.Key("space")
+	wantWrites := []string{"@/wt/live start " + treeRoot, "@/r/tui start " + treeSolo, "@/wt/c start " + treeDeep, "@/r/tui start " + treeDeep}
+	if got := f.writes(); !slices.Equal(got, wantWrites) {
+		t.Fatalf("action calls = %v, want %v", got, wantWrites)
+	}
+	if countCalls(f, "tree --project tui") != 5 || countCalls(f, "prime --project tui") != 5 {
+		t.Fatalf("reload calls: %v", f.calls)
 	}
 	for _, call := range f.calls {
 		if strings.Contains(call, "show ") || strings.Contains(call, "--parked") {
 			t.Fatalf("unexpected supplementary lookup %q", call)
 		}
-	}
-	if target := v.current(); target == nil || target.Park != nil || target.Claim != nil {
-		t.Fatalf("cleared marker remains in target: %+v", target)
 	}
 }
 
