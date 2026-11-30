@@ -65,7 +65,8 @@ switches.
 
 Tree lists branches first, with remaining roots under **Ungrouped tasks** when
 both sections are present. Branch guides and fold markers sit to the left of
-task IDs. Deep guides shorten when space is tight. Roots start expanded. Press
+task IDs. At narrow widths, guides shorten or disappear to leave room for
+titles. Roots start expanded. Press
 `z` to fold or unfold the selected branch. The Tree tab counts visible
 tasks. When filtering it searches folded descendants too, shows their ancestors
 for context, and counts only the matches. Folding resumes when the query is

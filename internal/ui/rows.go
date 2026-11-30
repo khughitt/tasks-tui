@@ -174,15 +174,22 @@ func (s *Styles) layoutRowsWithLabels(rows []rowView, width int, now time.Time, 
 }
 
 func (rt *rowTable) addTreeGuides() {
-	// Budget extra ancestry from spare title space, always keeping the local branch marker.
-	budget := max(5, rt.widths[len(rt.widths)-1]-taskTable.flexMin)
+	const maxElbowWidth = 5
 	const segmentWidth = 3
+	// Allow room for a branch marker when possible, while preserving space for the title.
+	titleColumn := len(taskTable.cols) - 1
+	titleWidth := rt.widths[titleColumn]
+	budget := min(max(maxElbowWidth, titleWidth-taskTable.flexMin), titleWidth-taskTable.cols[titleColumn].min)
+	if budget <= 0 {
+		return
+	}
 	for i, row := range rt.rows {
-		if row.elbow == "" {
+		elbowWidth := lipgloss.Width(row.elbow)
+		if elbowWidth == 0 || elbowWidth > budget {
 			continue
 		}
 		guide := row.guide
-		if excess := lipgloss.Width(guide) + lipgloss.Width(row.elbow) - budget; excess > 0 {
+		if excess := lipgloss.Width(guide) + elbowWidth - budget; excess > 0 {
 			segments := (excess + segmentWidth - 1) / segmentWidth
 			guide = ansi.TruncateLeft(guide, segments*segmentWidth, "")
 		}

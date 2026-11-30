@@ -170,6 +170,17 @@ func TestTreeGuidesLeadIDsAndKeepTitlesAligned(t *testing.T) {
 	}
 }
 
+func TestTreeKeepsTitlesVisibleAtNarrowWidths(t *testing.T) {
+	f := projectFake()
+	f.on("", "tree --project tui", treeJSON(
+		treeBranch(treeRoot, "Root", treeBranch(treeZ, "Fork", treeBranch(treeDeep, "Leaf"))),
+		treeBranch(treeSolo, "Solo"),
+	))
+	d, _, _ := treeViewFor(t, f)
+	d.Feed(tea.WindowSizeMsg{Width: 39, Height: 20})
+	d.Expect("Root", "Fork", "Solo")
+}
+
 func TestTreeReloadRecoversSelection(t *testing.T) {
 	f := projectFake()
 	f.on("", "tree --project tui", treeFixture())
