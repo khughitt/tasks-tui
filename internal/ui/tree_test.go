@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/khughitt/tasks-tui/internal/tasksctl"
 	"github.com/khughitt/tasks-tui/internal/uitest"
@@ -140,6 +141,33 @@ func TestTreeNavigationFilterAndTabCycle(t *testing.T) {
 	d.Expect("0 Tree 5")
 	d.Key("1")
 	d.Expect("1 Ready 2")
+}
+
+func TestTreeGuidesLeadIDsAndKeepTitlesAligned(t *testing.T) {
+	f := projectFake()
+	f.on("", "tree --project tui", treeFixture())
+	d, _, _ := treeViewFor(t, f)
+	d.Expect("▾ "+treeRoot, "├─ ▸ "+treeZ, "└─ ▸ "+treeA)
+	d.Key("j")
+	d.Key("z")
+	d.Expect("├─ ▾ "+treeZ, "│  └─ "+treeDeep)
+
+	offset := func(label string) int {
+		t.Helper()
+		for _, line := range strings.Split(d.Screen(), "\n") {
+			if prefix, _, found := strings.Cut(line, label); found {
+				return lipgloss.Width(prefix)
+			}
+		}
+		t.Fatalf("missing %q in Tree", label)
+		return 0
+	}
+	if offset("Project branch") != offset("Hidden grandchild") || offset("Project branch") != offset("Standalone") {
+		t.Fatal("Tree titles shifted with row depth")
+	}
+	if offset("Ungrouped tasks") != offset(treeSolo) {
+		t.Fatal("Ungrouped tasks heading is not aligned with the ungrouped IDs")
+	}
 }
 
 func TestTreeReloadRecoversSelection(t *testing.T) {

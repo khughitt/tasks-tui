@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/khughitt/tasks-tui/internal/tasksctl"
 )
 
@@ -142,7 +143,7 @@ func (s *Styles) taskCells(r rowView, now time.Time, selected bool) []cell {
 		text(statusStyle, status),
 		text(s.ageStyle(r.Updated, now, s.rowBackground(r.Prefix, selected)), age),
 		{spans: marks},
-		{spans: []span{{r.Title, statusStyle}}, tail: tail, indent: r.guide, prefix: span{r.elbow, s.Muted}},
+		{spans: []span{{r.Title, statusStyle}}, tail: tail},
 	}
 }
 
@@ -172,6 +173,25 @@ func (s *Styles) layoutRowsWithLabels(rows []rowView, width int, now time.Time, 
 	return rt
 }
 
+func (rt *rowTable) addTreeGuides() {
+	// Budget extra ancestry from spare title space, always keeping the local branch marker.
+	budget := max(5, rt.widths[len(rt.widths)-1]-taskTable.flexMin)
+	const segmentWidth = 3
+	for i, row := range rt.rows {
+		if row.elbow == "" {
+			continue
+		}
+		guide := row.guide
+		if excess := lipgloss.Width(guide) + lipgloss.Width(row.elbow) - budget; excess > 0 {
+			segments := (excess + segmentWidth - 1) / segmentWidth
+			guide = ansi.TruncateLeft(guide, segments*segmentWidth, "")
+		}
+		id := &rt.cells[i][1]
+		id.spans = append([]span{{guide + row.elbow, rt.s.Muted}}, id.spans...)
+	}
+	rt.widths = taskTable.widthsWithLabels(rt.cells, rt.width, rt.labels)
+}
+
 func (rt rowTable) header() string {
 	return fit(taskTable.headerWithCandidate(rt.widths, rt.s, rt.labels, rt.candidate, rt.prefix), rt.width, lipgloss.NewStyle())
 }
@@ -180,7 +200,10 @@ func (rt rowTable) line(i int, selected bool) string {
 	cells, base := rt.cells[i], lipgloss.NewStyle()
 	if selected {
 		prefix := rt.rows[i].Prefix
-		cells = append([]cell{text(rt.s.Gutter(prefix), "▌ ")}, rt.s.taskCells(rt.rows[i], rt.now, true)[1:]...)
+		selectedCells := rt.s.taskCells(rt.rows[i], rt.now, true)
+		selectedCells[0] = text(rt.s.Gutter(prefix), "▌ ")
+		selectedCells[1] = cells[1]
+		cells = selectedCells
 		base = rt.s.Surface(prefix)
 	}
 	return fit(taskTable.row(rt.widths, cells, base), rt.width, base)

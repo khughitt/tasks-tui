@@ -626,6 +626,9 @@ func (v *projectView) renderAt(width, height int, now time.Time) string {
 		return lipgloss.NewStyle().MaxHeight(height).Render(strings.Join(lines, "\n"))
 	}
 	rt := s.layoutRowsWithLabels(v.rows, width, now, v.headerLabels())
+	if v.tab == tabTree {
+		rt.addTreeGuides()
+	}
 	lines := []string{clipped.Render(head), clipped.Render(strings.Join(tabs, " ")), rt.header()}
 	filtering := v.filtering || v.filter != ""
 	avail := height - len(lines)
@@ -653,7 +656,7 @@ func (v *projectView) renderAt(width, height int, now time.Time) string {
 	for line := v.offset; line < total && line < v.offset+avail; line++ {
 		row := line
 		if line == heading {
-			header := strings.Repeat(" ", rt.titleOffset()) + s.Muted.Render("Ungrouped tasks")
+			header := strings.Repeat(" ", taskTable.offset(rt.widths, "id")) + s.Muted.Render("Ungrouped tasks")
 			lines = append(lines, clipped.Render(header))
 			continue
 		}

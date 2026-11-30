@@ -28,10 +28,8 @@ type span struct {
 }
 
 type cell struct {
-	spans  []span
-	tail   []span
-	indent string
-	prefix span
+	spans []span
+	tail  []span
 }
 
 func text(style lipgloss.Style, s string) cell { return cell{spans: []span{{s, style}}} }
@@ -241,14 +239,6 @@ func (t table) flexText(c cell, w int, base lipgloss.Style) string {
 	}
 	headRoom := max(w-restW, min(t.flexMin, w))
 	head, headW := spansText(c.spans, base), c.width()
-	if prefixWidth := lipgloss.Width(c.prefix.text); prefixWidth > 0 && prefixWidth+2 <= w {
-		headRoom = max(headRoom, min(w, min(headW, t.flexMin)+prefixWidth))
-		room := max(0, headRoom-headW-prefixWidth)
-		indent := ansi.TruncateLeft(c.indent, max(0, lipgloss.Width(c.indent)-room), "")
-		leading := indent + c.prefix.text
-		head = c.prefix.style.Inherit(base).Render(leading) + head
-		headW += lipgloss.Width(leading)
-	}
 	if headW+restW > w {
 		keep := min(headW, headRoom)
 		if keep < headW {
