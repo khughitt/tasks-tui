@@ -80,8 +80,9 @@ launch opens there. `projects`, `prime`, `tree`, `ready`, `list`, `tags` and `ad
 `-C`. `tasks-tui <id>` needs an id of the form `<prefix>-<6 hex>` whose prefix is
 registered. It runs `list --project <prefix> --parked` first, since a park is
 readable from anywhere while a record that exists only on its branch is not; when
-the id is there, it takes the title, park, claim and unresolved state from that row. Otherwise it runs
-`show <id>` with `-C <root>` and takes them from the response.
+the id is there, it takes the title, park, claim and unresolved state from that row.
+Otherwise it runs `show <id>` with `-C <root>` and takes the title, park and claim
+from the response.
 
 ## Reads
 
@@ -98,8 +99,8 @@ the id is there, it takes the title, park, claim and unresolved state from that 
 | `show <id>` | Task view; Tree preview/detail; edit form; `tasks-tui <id>`; human-request park | `task.{id,title,status,priority,size,complexity,process,owner,created,started,updated,completed,tags,source,spec,plan,step,body,notes[]}`, `spec_path`, `plan_path`, `step_found`, `parent`, `children[]`, `depends_on[]`, `claim`, `park` (with optional `decision_id`), `escalation`, `periodic.{every,due}`, optional `decisions[]` |
 | `tags --project <p>` | task form | `tags[].tag`, for completion |
 
-The task view reads optional `show.actions[]` from the same detail call. It
-displays each action's actor and availability and all blocking reason codes with
+The task view reads optional `show.actions[]` from the same detail call. For a
+resolved task it displays each action's actor and availability and all blocking reason codes with
 their identifiers where present. The client retains `signals`, the answer
 `subject`, and the curate `window`. Detail remains usable when the installed
 tracker omits the array. The Ready tab continues to use the tracker’s ready

@@ -110,8 +110,8 @@ paths they resolve to and the plan step, flagged when the step is not found; the
 checkout its commands run in; a claim (live or stale, owner, session, worktree); a
 park (waiting on whom, reason, worktree, next step); an escalation's level and
 time; and any named `decisions` (status, kind, UUID, scope/pin state, open dependents,
-and resolution). When open decisions are present, `enter` opens the decision answer/withdraw
-overlay (showing the exact effect before sending, passing `seen_scope` for drops, and
+and resolution). On a resolved task with open decisions, `enter` opens the decision
+answer/withdraw overlay (showing the exact effect before sending, passing `seen_scope` for drops, and
 refreshing without auto-retry on `stale_scope`). The body follows as rendered Markdown,
 then the notes in the order the CLI
 gives them, then parent, children and dependencies with id, status and title; a
