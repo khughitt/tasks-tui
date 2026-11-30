@@ -113,6 +113,10 @@ func TestFixtureScrubber(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				tree, err := run([]byte(`{"nodes":[{"origin":"mixed","long_title":"Confidential long title","children":[{"tldr":"Confidential summary"}]}],"warnings":[]}`))
+				if err != nil || bytes.Contains(tree, []byte("Confidential")) || !bytes.Contains(tree, []byte(`"origin":"mixed"`)) {
+					t.Fatalf("Tree provenance or private descriptions scrubbed incorrectly: %s, %v", tree, err)
+				}
 				var capture tasksctl.ShowResult
 				if err := json.Unmarshal(scrubbed, &capture); err != nil {
 					t.Fatal(err)

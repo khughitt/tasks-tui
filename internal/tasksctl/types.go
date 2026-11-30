@@ -179,6 +179,14 @@ type PrimeResult struct {
 	Parked   []ParkedRow `json:"parked"`
 	Warnings []string    `json:"warnings"`
 }
+type TreeResult struct {
+	Nodes    []TreeNode `json:"nodes"`
+	Warnings []string   `json:"warnings"`
+}
+type TreeNode struct {
+	Row      Row
+	Children []TreeNode
+}
 type RowsResult struct {
 	Tasks    []Row    `json:"tasks"`
 	Warnings []string `json:"warnings"`

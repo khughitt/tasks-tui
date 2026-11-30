@@ -118,6 +118,63 @@ func TestPrimeSplitsRowShapes(t *testing.T) {
 	_ = res.Parked
 }
 
+func TestTreeContract(t *testing.T) {
+	ctx := context.Background()
+	t.Run("captured hierarchy", func(t *testing.T) {
+		r := &recorder{fixture: "tree.json"}
+		res, err := (&Client{R: r}).Tree(ctx, "tui")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(r.calls, [][]string{{"tree", "--project", "tui"}}) || !slices.Equal(r.dirs, []string{""}) {
+			t.Fatalf("argv %v dirs %v", r.calls, r.dirs)
+		}
+		if res.Warnings == nil {
+			t.Fatal("warnings must decode to a non-nil slice")
+		}
+		for _, root := range res.Nodes {
+			for _, child := range root.Children {
+				for _, grandchild := range child.Children {
+					if root.Row.ID != "" && child.Row.ID != "" && grandchild.Row.ID != "" {
+						return
+					}
+				}
+			}
+		}
+		t.Fatal("capture must exercise three levels of rows")
+	})
+
+	const leaf = `"id":"tui-123abc","title":"Leaf","status":"todo","priority":0,"updated":"2026-11-29T00:00:00Z","child_count":0,"open_descendant_count":0`
+	for _, children := range []string{"", `,"children":[]`} {
+		r := literalRunner(`{"nodes":[{` + leaf + children + `}],"warnings":["tree warning"]}`)
+		res, err := (&Client{R: r}).Tree(ctx, "tui")
+		if err != nil || len(res.Nodes) != 1 || len(res.Nodes[0].Children) != 0 || !slices.Equal(res.Warnings, []string{"tree warning"}) {
+			t.Fatalf("leaf and warnings: %+v, %v", res, err)
+		}
+	}
+	empty, err := (&Client{R: literalRunner(`{"nodes":[],"warnings":[]}`)}).Tree(ctx, "tui")
+	if err != nil || empty.Nodes == nil || len(empty.Nodes) != 0 {
+		t.Fatalf("empty forest: %+v, %v", empty, err)
+	}
+
+	for _, tc := range []struct{ name, raw, field string }{
+		{"missing nodes", `{"warnings":[]}`, "nodes"},
+		{"null nodes", `{"nodes":null,"warnings":[]}`, "nodes"},
+		{"missing warnings", `{"nodes":[]}`, "warnings"},
+		{"null warnings", `{"nodes":[],"warnings":null}`, "warnings"},
+		{"bad children", `{"nodes":[{` + leaf + `,"children":{}}],"warnings":[]}`, "children"},
+		{"malformed grandchild", `{"nodes":[{` + leaf + `,"children":[{` + leaf + `,"children":[{` + strings.Replace(leaf, `"status":"todo",`, "", 1) + `}]}]}],"warnings":[]}`, "status"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := (&Client{R: literalRunner(tc.raw)}).Tree(ctx, "tui")
+			var typed *Error
+			if !errors.As(err, &typed) || typed.Kind != "decode" || !strings.Contains(typed.Detail, tc.field) {
+				t.Fatalf("expected typed decode error for %s, got %v", tc.field, err)
+			}
+		})
+	}
+}
+
 func TestListRowsAndClaimLiveness(t *testing.T) {
 	r := &recorder{fixture: "list_rows.json"}
 	res, err := (&Client{R: r}).List(context.Background(), "tasks", ListOpts{Status: []string{"done"}, SortUpdated: true})

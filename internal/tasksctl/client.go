@@ -26,6 +26,13 @@ func (c *Client) Prime(ctx context.Context, prefix string) (res PrimeResult, err
 	}
 	return res, decodeInto(raw, &res, "!prefix", "!counts", "!ready", "!doing", "!parked", "!warnings")
 }
+func (c *Client) Tree(ctx context.Context, prefix string) (res TreeResult, err error) {
+	raw, err := c.R.Run(ctx, "", "tree", "--project", prefix)
+	if err != nil {
+		return res, err
+	}
+	return res, decodeInto(raw, &res, "!nodes", "!warnings")
+}
 func (c *Client) Ready(ctx context.Context, prefix string) (RowsResult, error) {
 	return c.rows(ctx, "ready", "--project", prefix)
 }
