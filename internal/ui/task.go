@@ -46,6 +46,9 @@ func (v *taskView) warnings() []string {
 	return append(ws, prefixed("show "+v.tgt.ID, v.data.res.Warnings)...)
 }
 func (v *taskView) current() *target {
+	if v.tgt.Unresolved {
+		return nil
+	}
 	t := v.tgt
 	if v.data != nil {
 		t.Title, t.Park, t.Claim = v.data.res.Task.Title, v.data.res.Park, v.data.res.Claim
@@ -54,7 +57,7 @@ func (v *taskView) current() *target {
 }
 
 func (v *taskView) reload() tea.Cmd {
-	return v.load(*v.current())
+	return v.load(v.tgt)
 }
 
 func (v *taskView) load(tgt target) tea.Cmd {
@@ -115,11 +118,10 @@ func (v *taskView) update(msg tea.Msg) (view, tea.Cmd) {
 		case key.Matches(msg, keys.Copy):
 			return v, tea.SetClipboard(v.tgt.ID)
 		case key.Matches(msg, keys.Enter):
-			if v.data != nil {
+			if tgt := v.current(); tgt != nil && v.data != nil {
 				open := openDecisions(v.data.res.Decisions)
 				if len(open) > 0 {
-					tgt := *v.current()
-					return v, func() tea.Msg { return openDecisionMsg{tgt: tgt, decisions: open} }
+					return v, func() tea.Msg { return openDecisionMsg{tgt: *tgt, decisions: open} }
 				}
 			}
 		}
@@ -139,6 +141,9 @@ func (v *taskView) render(width, height int) string {
 	}
 	v.vp.SetYOffset(offset)
 	if v.data == nil {
+		if v.tgt.Unresolved {
+			return fmt.Sprintf("%s %s\nstatus      %s", v.tgt.ID, v.tgt.Title, v.status("unresolved", v.tgt.Prefix).Render("unresolved"))
+		}
 		return v.env.Styles.Muted.Render("loading " + v.tgt.ID + " …")
 	}
 	return v.vp.View()
@@ -155,14 +160,18 @@ func (v *taskView) status(status string, prefix string) lipgloss.Style {
 func (v *taskView) content() string {
 	s, r := v.env.Styles, v.data.res
 	t, prefix := r.Task, r.Task.Prefix()
+	status := t.Status
+	if v.tgt.Unresolved {
+		status = "unresolved"
+	}
 	var b strings.Builder
 	line := func(k, val string) {
 		if val != "" {
 			fmt.Fprintf(&b, "%s %s\n", s.Base.Render(pad(k, 11)), val)
 		}
 	}
-	fmt.Fprintf(&b, "%s %s\n", s.Accent(prefix).Render(t.ID), v.status(t.Status, prefix).Bold(true).Render(t.Title))
-	line("status", v.status(t.Status, prefix).Render(t.Status))
+	fmt.Fprintf(&b, "%s %s\n", s.Accent(prefix).Render(t.ID), v.status(status, prefix).Bold(true).Render(t.Title))
+	line("status", v.status(status, prefix).Render(status))
 	line("priority", s.PriorityStyle(t.Priority).Render(fmt.Sprintf("P%d", t.Priority)))
 	line("size", deref(t.Size))
 	line("complexity", deref(t.Complexity))
@@ -215,9 +224,9 @@ func (v *taskView) content() string {
 	}
 	b.WriteString("\n")
 	if len(r.Decisions) > 0 {
-		renderDecisionsSection(&b, s, r.Decisions)
+		renderDecisionsSection(&b, s, r.Decisions, !v.tgt.Unresolved)
 	}
-	if len(r.Actions) > 0 {
+	if !v.tgt.Unresolved && len(r.Actions) > 0 {
 		b.WriteString(s.Header.Render("actions") + "\n")
 		for _, action := range r.Actions {
 			availability := "available"

@@ -99,6 +99,9 @@ project tint only when TrueColor and a reported background are available.
 A parked row the CLI could not resolve from here (for example, its task file exists
 only on another branch) reads `unresolved` in the status column. It cannot be opened
 (`enter` does nothing), and changing or launching it reports `no task highlighted`.
+Opening the same ID with `tasks-tui <id>` shows `unresolved` in Task view. Details
+from its parked checkout are read-only, and action keys give the same refusal as
+the Doing row. Reopen by ID to check whether the parked row now resolves.
 
 **Task** shows `show` in a scrolling viewport: the id and title; status, priority,
 size, complexity, process, owner, created, started, updated, completed, tags and
@@ -107,8 +110,8 @@ paths they resolve to and the plan step, flagged when the step is not found; the
 checkout its commands run in; a claim (live or stale, owner, session, worktree); a
 park (waiting on whom, reason, worktree, next step); an escalation's level and
 time; and any named `decisions` (status, kind, UUID, scope/pin state, open dependents,
-and resolution). When open decisions are present, `enter` opens the decision answer/withdraw
-overlay (showing the exact effect before sending, passing `seen_scope` for drops, and
+and resolution). On a resolved task with open decisions, `enter` opens the decision
+answer/withdraw overlay (showing the exact effect before sending, passing `seen_scope` for drops, and
 refreshing without auto-retry on `stale_scope`). The body follows as rendered Markdown,
 then the notes in the order the CLI
 gives them, then parent, children and dependencies with id, status and title; a

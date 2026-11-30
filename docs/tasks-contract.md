@@ -80,8 +80,9 @@ launch opens there. `projects`, `prime`, `tree`, `ready`, `list`, `tags` and `ad
 `-C`. `tasks-tui <id>` needs an id of the form `<prefix>-<6 hex>` whose prefix is
 registered. It runs `list --project <prefix> --parked` first, since a park is
 readable from anywhere while a record that exists only on its branch is not; when
-the id is there, it takes the title, park and claim from that row. Otherwise it runs
-`show <id>` with `-C <root>` and takes them from the response.
+the id is there, it takes the title, park, claim and unresolved state from that row.
+Otherwise it runs `show <id>` with `-C <root>` and takes the title, park and claim
+from the response.
 
 ## Reads
 
@@ -98,8 +99,8 @@ the id is there, it takes the title, park and claim from that row. Otherwise it 
 | `show <id>` | Task view; Tree preview/detail; edit form; `tasks-tui <id>`; human-request park | `task.{id,title,status,priority,size,complexity,process,owner,created,started,updated,completed,tags,source,spec,plan,step,body,notes[]}`, `spec_path`, `plan_path`, `step_found`, `parent`, `children[]`, `depends_on[]`, `claim`, `park` (with optional `decision_id`), `escalation`, `periodic.{every,due}`, optional `decisions[]` |
 | `tags --project <p>` | task form | `tags[].tag`, for completion |
 
-The task view reads optional `show.actions[]` from the same detail call. It
-displays each action's actor and availability and all blocking reason codes with
+The task view reads optional `show.actions[]` from the same detail call. For a
+resolved task it displays each action's actor and availability and all blocking reason codes with
 their identifiers where present. The client retains `signals`, the answer
 `subject`, and the curate `window`. Detail remains usable when the installed
 tracker omits the array. The Ready tab continues to use the tracker’s ready
@@ -121,7 +122,11 @@ A **list row** gives `id`, `title`, `status`, `priority`, `size`, `complexity`,
 **parked row** is a separate shape with the same fields used except `periodic`, which
 it lacks: only `id`, `title` and `park` are required, because a park record can
 outlive the task file in the checkout that answers. A parked row without `status` is
-unresolved: it is shown from the park alone and offers no transition or launch.
+unresolved: the Doing row displays its park record and offers no transition or launch.
+On startup by ID, Task view retains that status for the life of the view, even if
+`show` can read details from the parked checkout. It suppresses action explanations
+and refuses task actions. When `show` fails, the ID, title and unresolved status
+remain visible alongside the usual error message.
 
 A claim with `live: false` is shown as stale and never counts as ownership (see
 [Known gaps](#known-gaps)).
@@ -252,10 +257,6 @@ what the harness does afterwards is not observed.
   this contract is unversioned; drift shows up only as `decode` errors.
 - **Liveness is one boolean.** Claims come back live or not, and `live` is the only
   signal; a stale claim is still returned.
-- **Unresolved parked rows offer nothing.** The row carries no `status`, so the app
-  offers nothing on it, even though the park's worktree might resolve it. A task
-  opened by id from such a row is not marked unresolved: its `show` and transitions
-  run in the park's worktree and succeed or fail there.
 - **No file watching.** Changes made elsewhere appear only when the view reloads: on
   the refresh timer, `F5`, a write, or opening or returning to the view. With
   `refresh_seconds = 0` there is no timer.
