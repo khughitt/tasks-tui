@@ -67,6 +67,20 @@ func (r *Row) UnmarshalJSON(raw []byte) error {
 	type plain Row
 	return decodeInto(raw, (*plain)(r), rowKeys...)
 }
+func (n *TreeNode) UnmarshalJSON(raw []byte) error {
+	var row Row
+	if err := row.UnmarshalJSON(raw); err != nil {
+		return err
+	}
+	var branch struct {
+		Children []TreeNode `json:"children"`
+	}
+	if err := json.Unmarshal(raw, &branch); err != nil {
+		return err
+	}
+	*n = TreeNode{Row: row, Children: branch.Children}
+	return nil
+}
 func (p *ParkedRow) UnmarshalJSON(raw []byte) error {
 	type plain ParkedRow
 	return decodeInto(raw, (*plain)(p), parkedKeys...)

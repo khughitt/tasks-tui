@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,16 +31,18 @@ func TestProjectViewAgainstRealBinary(t *testing.T) {
 		"XDG_STATE_HOME=" + xdgState, "USER=fixture", "LANG=C.UTF-8", "GIT_CONFIG_GLOBAL=/dev/null",
 		"GIT_CONFIG_NOSYSTEM=1", "GIT_AUTHOR_NAME=Fixture", "GIT_AUTHOR_EMAIL=fixture@example.invalid",
 		"GIT_COMMITTER_NAME=Fixture", "GIT_COMMITTER_EMAIL=fixture@example.invalid"}
-	sh := func(args ...string) {
+	run := func(args ...string) []byte {
 		t.Helper()
 		cmd := exec.Command(args[0], args[1:]...)
 		cmd.Dir = repo
 		cmd.Env = environ
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("%v: %v\n%s", args, err, out)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("%v: %v", args, err)
 		}
+		return out
 	}
-	sh("git", "init", "-q")
+	run("git", "init", "-q")
 	realRepo, err := filepath.EvalSymlinks(repo)
 	if err != nil {
 		t.Fatal(err)
@@ -60,9 +63,19 @@ func TestProjectViewAgainstRealBinary(t *testing.T) {
 			t.Fatalf("Git escaped fixture: %s %s", query, actual)
 		}
 	}
-	sh(bin, "init", "--prefix", "zz")
-	sh(bin, "add", "first task", "-p", "1", "--tag", "it")
-	sh(bin, "add", "second task", "-p", "2")
+	run(bin, "init", "--prefix", "zz")
+	add := func(args ...string) string {
+		t.Helper()
+		out := run(append([]string{bin, "add"}, args...)...)
+		var added tasksctl.AddResult
+		if err := json.Unmarshal(out, &added); err != nil || added.ID == "" {
+			t.Fatalf("add response %s: %v", out, err)
+		}
+		return added.ID
+	}
+	parent := add("first task", "-p", "1", "--tag", "it")
+	child := add("second task", "-p", "2", "--parent", parent)
+	grandchild := add("grandchild task", "--parent", child, "-b", "Real nested task detail")
 
 	client := &tasksctl.Client{R: tasksctl.ExecRunner{Bin: bin, Env: tasksctl.ChildEnv(environ, os.Getpid())}}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -96,7 +109,17 @@ func TestProjectViewAgainstRealBinary(t *testing.T) {
 		}
 		return false
 	}
-	d.Expect("first task", "second task", "P1", "[it]")
+	d.Expect("0 Tree 2", "first task", "second task", "P1", "[it]")
+	d.ExpectNot(grandchild)
+	d.Key("j")
+	d.Key("z")
+	d.Expect("0 Tree 3", grandchild)
+	d.Key("j")
+	d.Key("l")
+	d.Expect("Real nested task detail")
+	d.Key("esc")
+	d.Expect("0 Tree 3", grandchild)
+	d.Key("home")
 	d.Key("space") // start the highlighted (P1) task through the real binary
 	if !logged("start zz-") {
 		t.Fatalf("start must be logged: %+v", app.Messages())
@@ -133,7 +156,7 @@ func TestProjectViewAgainstRealBinary(t *testing.T) {
 
 	// Every change went through the binary, into the scratch project only.
 	entries, _ := filepath.Glob(filepath.Join(repo, "tasks", "zz-*.md"))
-	if len(entries) != 3 {
-		t.Fatalf("expected three task files, found %v", entries)
+	if len(entries) != 4 {
+		t.Fatalf("expected four task files, found %v", entries)
 	}
 }

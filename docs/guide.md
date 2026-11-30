@@ -16,7 +16,9 @@ Project view of the registered project whose root holds the current directory (t
 deepest root wins), over Projects; elsewhere, or with `--all`, it opens Projects.
 `tasks-tui --pending` opens the pending human-decisions queue across all projects (or
 for `<prefix>` when given a project prefix).
-`tasks-tui <prefix>` opens that project and `tasks-tui <id>` opens that task over it.
+`tasks-tui <prefix>` opens that project's Tree. `tasks-tui <id>` opens the task full-screen.
+Returning with `esc` selects that ID in Tree and expands its ancestors when it is
+present. Otherwise Tree starts on the first visible row, if any.
 
 **Projects** is a table with one row per registered project: an accent bar and the
 prefix, the doing, todo, idea and blocked counts, and the age of the last
@@ -40,25 +42,34 @@ projects: `3 doing · 2 parked across 19 projects`. The doing total sums the cou
 returned by `projects`; projects without counts do not contribute to it.
 
 **Project** opens with a header (accent bar, prefix, name, root, and doing, todo,
-idea and blocked counts) over six tabs. The active tab shows how many rows it lists.
+idea and blocked counts) over seven tabs, starting on Tree. The active tab shows how many tasks it lists.
 
 | Tab | Lists |
 | --- | --- |
+| 0 Tree | the project hierarchy from the CLI’s default `tree` output |
 | 1 Ready | what the CLI's `ready` reports for the project |
 | 2 Doing | tasks with status doing, merged with the project's parked tasks: a parked doing task stays one row carrying its park, and any other parked task is added as its own row |
 | 3 Open | the CLI's default `list`: open tasks, by priority |
 | 4 Ideas | tasks with status idea |
 | 5 Done | tasks with status done, most recently updated first |
-| Pending | open named human decisions and legacy waits from `list --project <p> --pending` (reached via `tab`/`shift+tab` or `h`/`l`) |
+| Pending | open named human decisions and legacy waits from `list --project <p> --pending` (reached via `tab`/`shift+tab`) |
 
-`1`–`5`, `tab`/`shift+tab` and `h`/`l` (or Left/Right) switch tabs: the previous tab's
-rows leave at once and `loading <tab> …` stands in until the new tab loads, so no row
-action reaches the tab you left. `j`/`k`,
-`g g`/Home and `G`/End move. `/` filters case-insensitively on id, title and tags,
-showing `/<text> · <shown> of <all>`. `s p`, `s a` and `s t` sort by priority, age
-(newest first) and title; `S` reverses. The sorted column's header is bold and carries
+Use `tab`/`shift+tab` to cycle, `0` to open Tree, and `1`–`5` to open Ready
+through Done. Outside Tree, `h`/`l` or Left/Right also switch tabs. The previous
+rows leave at once and `loading <tab> …` takes their place until the new tab loads.
+Use `j`/`k`, `g g`/Home and `G`/End to move. Press `/` to filter task text and
+tags case-insensitively. On flat task tabs, `s p`, `s a` and `s t` sort by priority,
+age (newest first) and title. `S` reverses the order. The sorted column shows
 `↑` or `↓`, rows without the value sort last, and the order survives reloads and tab
 switches.
+
+Tree lists branches first, with remaining roots under **Ungrouped tasks** when
+both sections are present. Roots start expanded. Press `z` to fold or unfold the
+selected branch. `l`/Right or `enter`/`i` opens the task full-screen. `h`/Left,
+`esc` or Backspace returns to the same tree row. The Tree tab counts visible
+tasks. When filtering it searches folded descendants too, shows their ancestors
+for context, and counts only the matches. Folding resumes when the query is
+cleared, with the selected task's ancestors open.
 
 A row shows the id in the project's accent, `P<n>`, size, complexity, process,
 status, the age of the last update, a marker column, and the title followed by its
@@ -175,8 +186,10 @@ when they are on top again. The task form loads once and is never refreshed.
 Reloads coalesce: while one is in flight, further requests leave one pending reload
 that runs when it returns, so a reload after a write always reads after the write.
 A result older than the latest request is discarded. A reload keeps the highlighted
-task (or project) when it is still listed, and otherwise the same position; a tab
-switch starts at the top. A spinner in the status line shows while the view loads.
+task (or project) when it is still listed. If it disappears from Tree, selection
+moves to its nearest visible ancestor, then to the previous row position if no
+ancestor remains. Flat lists fall back to the previous row position. A tab switch
+starts at the top. A spinner in the status line shows while the view loads.
 
 ## Messages and warnings
 
@@ -259,5 +272,5 @@ Recorded direction, not current capability:
 - Editing priority, size, complexity and process in the form, and adding and removing
   dependencies.
 - Notes, block and unblock, shelve and unshelve from the TUI.
-- Tree and dependency graph views.
+- Side-by-side task detail in Tree and dependency graph views.
 - Showing lanes and needs from the tasks JSON.

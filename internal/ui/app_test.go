@@ -329,7 +329,7 @@ func TestPendingSortChordHintsTheTopViewsColumns(t *testing.T) {
 	}{
 		{newProjectsView(env), "s", "s … sort ↑  p prefix  a activity"},
 		{newProjectsView(env), "S", "S … sort ↓  p prefix  a activity"},
-		{newProjectView(env, "tui"), "s", "s … sort ↑  p priority  a age  t title"},
+		{newReadyProjectView(env, "tui"), "s", "s … sort ↑  p priority  a age  t title"},
 	} {
 		app := New(env, Options{Stack: []view{c.v}})
 		app.width = 120

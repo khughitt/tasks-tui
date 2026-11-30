@@ -18,7 +18,9 @@ func projectFake() *fakeRunner {
 	f.on("", "tags --project ops", `{"tags":[],"warnings":[]}`)
 	f.on("/r/tui", "show tui-ddd444", showJSON(tasksctl.Task{ID: "tui-ddd444", Title: "Title of tui-ddd444", Status: "todo", Priority: 3, Created: "2026-09-13T09:00:00Z", Updated: "2026-09-13T10:00:00Z", Depends: []string{}, Tags: []string{}, Body: "unique task body", Notes: []tasksctl.Note{}}, nil))
 	f.on("", "prime --project tui", primeJSON("tui"))
-	f.on("", "ready --project tui", rowsJSON(row("tui-aaa111", "todo", 2), row("tui-ddd444", "todo", 3)))
+	rows := rowsJSON(row("tui-aaa111", "todo", 2), row("tui-ddd444", "todo", 3))
+	f.on("", "ready --project tui", rows)
+	f.on("", "tree --project tui", strings.Replace(rows, `"tasks"`, `"nodes"`, 1))
 	f.on("", "list --project tui --status doing", rowsJSON(row("tui-bbb222", "doing", 1)))
 	f.on("", "list --project tui --parked", parkedJSON(parkedRow("tui-ccc333", "parked one", "todo", "/wt/c")))
 	f.on("", "list --project tui", rowsJSON(row("tui-aaa111", "todo", 2), row("tui-bbb222", "doing", 1)))
@@ -27,10 +29,16 @@ func projectFake() *fakeRunner {
 	return f
 }
 
+func newReadyProjectView(env *Env, prefix string) *projectView {
+	v := newProjectView(env, prefix)
+	v.tab = tabReady
+	return v
+}
+
 func TestProjectViewTabsFilterAndCurrent(t *testing.T) {
 	f := projectFake()
 	env := testEnv(f)
-	pv := newProjectView(env, "tui")
+	pv := newReadyProjectView(env, "tui")
 	d := drive(t, New(env, Options{Stack: []view{pv}}))
 	d.Expect("tui-aaa111", "tui-ddd444", "tui", "/r/tui", "1 doing", "2 todo", "1 idea", "0 blocked")
 	if cur := pv.current(); cur == nil || cur.ID != "tui-aaa111" {
@@ -100,7 +108,7 @@ func TestProjectViewMergesParkedDoingRows(t *testing.T) {
 func TestProjectViewFilterUTF8AndSelectionPosition(t *testing.T) {
 	f := projectFake()
 	env := testEnv(f)
-	pv := newProjectView(env, "tui")
+	pv := newReadyProjectView(env, "tui")
 	d := drive(t, New(env, Options{Stack: []view{pv}}))
 	d.Key("/")
 	d.Type("sé")
@@ -125,7 +133,7 @@ func TestProjectViewFilterUTF8AndSelectionPosition(t *testing.T) {
 }
 
 func TestProjectCycleSort(t *testing.T) {
-	pv := newProjectView(testEnv(newFake()), "tui")
+	pv := newReadyProjectView(testEnv(newFake()), "tui")
 	pv.all = []rowView{
 		{ID: "c", Priority: intp(3), Size: "l", Complexity: "high", Title: "Zulu", Updated: "2026-09-13T12:00:00Z"},
 		{ID: "a", Priority: intp(1), Size: "xs", Complexity: "low", Title: "alpha", Updated: "bad"},
@@ -148,7 +156,7 @@ func TestProjectCycleSort(t *testing.T) {
 }
 
 func TestProjectCycleSortKeepsMissingRowsLast(t *testing.T) {
-	pv := newProjectView(testEnv(newFake()), "tui")
+	pv := newReadyProjectView(testEnv(newFake()), "tui")
 	pv.all = []rowView{{ID: "z"}, {ID: "a"}, {ID: "b", Priority: intp(1)}, {ID: "c", Status: "todo", Unresolved: true}, {ID: "d", Status: "idea"}}
 	pv.cycleSort("prio")
 	if got := []string{pv.rows[0].ID, pv.rows[1].ID, pv.rows[2].ID, pv.rows[3].ID, pv.rows[4].ID}; !slices.Equal(got, []string{"b", "a", "c", "d", "z"}) {
@@ -162,7 +170,7 @@ func TestProjectCycleSortKeepsMissingRowsLast(t *testing.T) {
 }
 
 func TestProjectSortChordsRetainHeadersAndOrderAge(t *testing.T) {
-	pv := newProjectView(testEnv(newFake()), "tui")
+	pv := newReadyProjectView(testEnv(newFake()), "tui")
 	pv.all = []rowView{{ID: "old", Updated: "2026-09-01T00:00:00Z"}, {ID: "new", Updated: "2026-09-15T00:00:00Z"}}
 	pv.applyFilter()
 	pv.update(tea.KeyPressMsg{Text: "s a"})
@@ -242,7 +250,7 @@ func TestProjectViewPillTabCountHeaderRowAndEmptyStates(t *testing.T) {
 	f := projectFake()
 	f.on("", "list --project tui --status idea", rowsJSON())
 	env := testEnv(f)
-	pv := newProjectView(env, "tui")
+	pv := newReadyProjectView(env, "tui")
 	app := New(env, Options{Stack: []view{pv}})
 	d := drive(t, app)
 	d.Expect(" 1 Ready 2 ", "status", "title", "  2 Doing")
@@ -284,7 +292,7 @@ func TestProjectViewPillTabCountHeaderRowAndEmptyStates(t *testing.T) {
 func TestProjectViewSortChordsHLTabsAndGGTop(t *testing.T) {
 	f := projectFake()
 	env := testEnv(f)
-	pv := newProjectView(env, "tui")
+	pv := newReadyProjectView(env, "tui")
 	app := New(env, Options{Stack: []view{pv}})
 	d := drive(t, app)
 	chord(t, d, app, "S", "p") // ready: aaa111 P2, ddd444 P3
@@ -350,7 +358,7 @@ func TestOpenShowsShelfAndStartRefusalPreservesReviewRoute(t *testing.T) {
 
 func TestProjectViewTabSwitchShowsLoadingNotPreviousRows(t *testing.T) {
 	env := testEnv(projectFake())
-	pv := newProjectView(env, "tui")
+	pv := newReadyProjectView(env, "tui")
 	d := drive(t, New(env, Options{Stack: []view{pv}}))
 	d.Expect("tui-aaa111")
 	_, load := pv.update(tea.KeyPressMsg{Code: tea.KeyTab})

@@ -11,6 +11,7 @@ import (
 )
 
 type rowView struct {
+	guide, elbow                                                  string
 	ID, Prefix, Title, Status, Size, Complexity, Process, Updated string
 	LongTitle, Tldr                                               string
 	Open                                                          int
@@ -41,6 +42,11 @@ func fromParked(r tasksctl.ParkedRow) rowView {
 }
 func (r rowView) target() target {
 	return target{ID: r.ID, Title: r.Title, Tldr: r.Tldr, Prefix: r.Prefix, Park: r.Park, Claim: r.Claim, Unresolved: r.Unresolved}
+}
+func (r rowView) matches(needle string) bool {
+	return strings.Contains(strings.ToLower(r.ID), needle) ||
+		containsAny(needle, r.Title, r.LongTitle, r.Tldr) ||
+		strings.Contains(strings.ToLower(strings.Join(r.Tags, " ")), needle)
 }
 func ago(iso string, now time.Time) string {
 	t, err := time.Parse(time.RFC3339, iso)
@@ -136,7 +142,7 @@ func (s *Styles) taskCells(r rowView, now time.Time, selected bool) []cell {
 		text(statusStyle, status),
 		text(s.ageStyle(r.Updated, now, s.rowBackground(r.Prefix, selected)), age),
 		{spans: marks},
-		{spans: []span{{r.Title, statusStyle}}, tail: tail},
+		{spans: []span{{r.Title, statusStyle}}, tail: tail, indent: r.guide, prefix: span{r.elbow, s.Muted}},
 	}
 }
 

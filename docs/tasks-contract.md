@@ -49,8 +49,9 @@ the app's process.
    for checkouts and to match the current directory.
 4. Seed the roots and project-color map from that response, before resolving
    direct Project/Task entry. No familiar files or project git remotes are read.
-5. Resolve opening views: a prefix or deepest registered root opens that project;
-   `--all` opens Projects; a task id uses the selection below.
+5. A prefix or deepest registered root opens the project's Tree. `--all` opens
+   Projects. `--pending` opens the requested pending queue. A task ID opens
+   full-screen detail over Tree, which selects that ID on return if it is present.
 6. Bubble Tea reports the terminal profile. TrueColor uses project RGB, ANSI256
    the supplied index, other profiles neutral. Only ANSI256/TrueColor requests
    foreground/background; startup explicitly sets the one-second color-query
@@ -75,7 +76,7 @@ claim and, once `show` returns, uses the response's `park` and `claim`; the task
 keeps the checkout it was opened with for both its `show` and its `edit`.
 
 `show`, `edit`, `start`, `park`, `done` and `drop` run with `-C <checkout>`, and a
-launch opens there. `projects`, `prime`, `ready`, `list`, `tags` and `add` run without
+launch opens there. `projects`, `prime`, `tree`, `ready`, `list`, `tags` and `add` run without
 `-C`. `tasks-tui <id>` needs an id of the form `<prefix>-<6 hex>` whose prefix is
 registered. It runs `list --project <prefix> --parked` first, since a park is
 readable from anywhere while a record that exists only on its branch is not; when
@@ -89,6 +90,7 @@ the id is there, it takes the title, park and claim from that row. Otherwise it 
 | `projects` | startup; Projects load | `projects[]`: `prefix`, `root`, `color`, `color_256`, `reachable`, `counts.{doing,todo,idea,blocked}`, `last_activity` |
 | `list --all-projects --parked` | Projects load | the number of `tasks[]` |
 | `prime --project <p>` | Projects pane; every Project load | `doing[]` and `ready[]` list rows, `parked[]` parked rows (pane); `counts` (Project header) |
+| `tree --project <p>` | Tree tab | `nodes[]` list rows with recursive `children[]`, `warnings` |
 | `ready --project <p>` | Ready tab | `tasks[]` list rows |
 | `list --project <p> [--status doing\|idea\|done] [--sort updated]` | Doing, Open, Ideas, Done tabs | `tasks[]` list rows |
 | `list --project <p> --parked` | Doing tab; `tasks-tui <id>` | `tasks[]` parked rows |
@@ -132,6 +134,7 @@ not null, whether or not the app displays them:
 | --- | --- |
 | `projects` response | `projects`, `warnings` |
 | `prime` response | `prefix`, `counts`, `ready`, `doing`, `parked`, `warnings` |
+| `tree` response | `nodes`, `warnings` |
 | `ready`, `list` response | `tasks`, `warnings` |
 | `show` response | `task`, `warnings` |
 | `tags` response | `tags`, `warnings` |
@@ -148,6 +151,13 @@ not null, whether or not the app displays them:
 | note | `at`, `by`, `text` |
 | escalation | `level`, `at`, `session` |
 | tag | `tag`, `count`, `projects` |
+
+Tree nodes carry list-row fields at the top level and may include a recursive
+`children` array. Missing or empty children denotes a leaf. The tree command
+omits `park` and `claim`. Each Tree reload reads Prime for the header and joins
+those markers by task ID, using the first populated value for each field across
+`parked`, `doing`, then `ready`. IDs found only in Prime contribute no tree rows.
+Stale claims can mark a row, and checkout selection still requires a live claim.
 
 A project row's `counts`, `total` and `last_activity`, and a tag's `meaning`, must be
 present but may be null. Every other field may be omitted or null, including empty

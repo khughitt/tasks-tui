@@ -29,8 +29,8 @@ func TestStartRunsInCheckoutAndReloads(t *testing.T) {
 	if !f.called("@/r/tui start tui-aaa111") {
 		t.Fatal("start must run -C in the registered root when nothing is parked or claimed")
 	}
-	if n := countCalls(f, "ready --project tui"); n != 2 {
-		t.Fatalf("the view must reload after a write; ready loaded %d times", n)
+	if n := countCalls(f, "tree --project tui"); n != 2 {
+		t.Fatalf("the view must reload after a write; tree loaded %d times", n)
 	}
 }
 

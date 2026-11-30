@@ -18,12 +18,13 @@ type taskData struct {
 }
 
 type taskView struct {
-	env    *Env
-	tgt    target
-	loader *Loader
-	data   *taskData
-	vp     viewport.Model
-	width  int
+	fromTree bool
+	env      *Env
+	tgt      target
+	loader   *Loader
+	data     *taskData
+	vp       viewport.Model
+	width    int
 }
 
 func newTaskView(env *Env, t target) *taskView {

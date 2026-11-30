@@ -28,8 +28,10 @@ type span struct {
 }
 
 type cell struct {
-	spans []span
-	tail  []span
+	spans  []span
+	tail   []span
+	indent string
+	prefix span
 }
 
 func text(style lipgloss.Style, s string) cell { return cell{spans: []span{{s, style}}} }
@@ -228,7 +230,6 @@ func clip(s string, w int, base lipgloss.Style) string {
 
 func (t table) flexText(c cell, w int, base lipgloss.Style) string {
 	gap := base.Render(strings.Repeat(" ", t.gap))
-	head, headW := spansText(c.spans, base), c.width()
 	pieces := make([]string, len(c.tail))
 	for i, sp := range c.tail {
 		pieces[i] = sp.style.Inherit(base).Render(sp.text)
@@ -238,8 +239,18 @@ func (t table) flexText(c cell, w int, base lipgloss.Style) string {
 	if rest != "" {
 		restW = lipgloss.Width(rest) + t.gap
 	}
+	headRoom := max(w-restW, min(t.flexMin, w))
+	head, headW := spansText(c.spans, base), c.width()
+	if prefixWidth := lipgloss.Width(c.prefix.text); prefixWidth > 0 && prefixWidth+2 <= w {
+		headRoom = max(headRoom, min(w, min(headW, t.flexMin)+prefixWidth))
+		room := max(0, headRoom-headW-prefixWidth)
+		indent := ansi.TruncateLeft(c.indent, max(0, lipgloss.Width(c.indent)-room), "")
+		leading := indent + c.prefix.text
+		head = c.prefix.style.Inherit(base).Render(leading) + head
+		headW += lipgloss.Width(leading)
+	}
 	if headW+restW > w {
-		keep := min(headW, max(w-restW, min(t.flexMin, w)))
+		keep := min(headW, headRoom)
 		if keep < headW {
 			head, headW = clip(head, keep, base), keep
 		}
